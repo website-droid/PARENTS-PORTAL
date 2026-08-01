@@ -1,181 +1,689 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>EduNexa Parent Portal – Track Your Child's Progress</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduNexa Parent Portal</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js">
+    </script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-        body { background: #f0f2f5; min-height: 100vh; }
-        .watermark { position: fixed; bottom: 10px; right: 10px; font-size: 10px; color: rgba(0,0,0,0.3); background: rgba(255,255,255,0.5); padding: 4px 10px; border-radius: 20px; z-index: 999; pointer-events: none; font-weight: bold; }
-        
-        /* ===== SIDEBAR ===== */
-        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100%; background: #0a2f2a; color: white; z-index: 1000; transition: transform 0.3s; overflow-y: auto; box-shadow: 2px 0 10px rgba(0,0,0,0.1); }
-        .sidebar.closed { transform: translateX(-260px); }
-        .sidebar-header { padding: 25px 20px; text-align: center; border-bottom: 1px solid rgba(255,215,0,0.2); }
-        .sidebar-header h2 { font-size: 22px; }
-        .sidebar-header h2 i, .sidebar-header h2 span { color: #ffcd3c; }
-        .sidebar-header .moe-badge { font-size: 11px; color: #94a3b8; margin-top: 4px; display: block; }
-        .sidebar-header .parent-name { font-size: 14px; color: #e2e8f0; margin-top: 6px; }
-        .nav-item { padding: 12px 20px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.85); cursor: pointer; transition: 0.2s; margin: 3px 8px; border-radius: 12px; font-weight: 500; }
-        .nav-item:hover, .nav-item.active { background: rgba(255,205,60,0.2); color: #ffdf7e; }
-        .nav-item .badge { background: #dc2626; color: white; font-size: 9px; padding: 1px 8px; border-radius: 12px; margin-left: auto; }
-        .nav-item .child-count { background: #166534; color: white; font-size: 9px; padding: 1px 8px; border-radius: 12px; margin-left: auto; }
-        
-        /* ===== MAIN ===== */
-        .main-content { margin-left: 260px; padding: 20px; min-height: 100vh; transition: margin-left 0.3s; }
-        .mobile-menu-btn { display: none; position: fixed; top: 15px; left: 15px; z-index: 1001; background: #0a2f2a; color: white; border: none; width: 45px; height: 45px; border-radius: 12px; font-size: 20px; cursor: pointer; }
-        .top-bar { background: white; border-radius: 20px; padding: 15px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .top-bar .parent-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .top-bar .parent-info .name { font-weight: 600; }
-        .top-bar .parent-info .school { color: #64748b; font-size: 13px; }
-        
-        /* ===== STATS ===== */
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 15px; margin-bottom: 20px; }
-        .stat-card { background: white; border-radius: 20px; padding: 18px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .stat-icon { background: #e8f5e9; border-radius: 18px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #1e6b3b; }
-        .stat-card .stat-value { font-size: 22px; font-weight: 700; color: #1a3a1a; }
-        .stat-card .stat-label { font-size: 12px; color: #64748b; }
-        
-        /* ===== ACTIONS ===== */
-        .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-        .action-btn { background: white; border: none; padding: 10px 22px; border-radius: 40px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: 0.2s; font-size: 13px; border: 1px solid #ddd; }
-        .action-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
-        .action-btn.primary { background: #166534; color: white; border: none; }
-        .action-btn.warning { background: #f59e0b; color: white; border: none; }
-        .action-btn.excel { background: #0f7b3a; color: white; border: none; }
-        .action-btn.danger { background: #dc2626; color: white; border: none; }
-        .action-btn.info { background: #0284c7; color: white; border: none; }
-        .action-btn.whatsapp { background: #25D366; color: white; border: none; }
-        .action-btn.purple { background: #7c3aed; color: white; border: none; }
-        .action-btn.teal { background: #0d9488; color: white; border: none; }
-        .action-btn.outline { background: transparent; border: 2px solid #166534; color: #166534; }
-        .action-btn.outline:hover { background: #166534; color: white; }
-        
-        /* ===== CARDS ===== */
-        .section-card { background: white; border-radius: 24px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eef2f5; }
-        .section-header h3 { font-size: 18px; color: #1a3a1a; display: flex; align-items: center; gap: 8px; }
-        .section-header .child-selector { display: flex; gap: 8px; flex-wrap: wrap; }
-        .section-header .child-selector .child-btn { padding: 4px 14px; border-radius: 20px; border: 1px solid #ddd; background: white; cursor: pointer; font-size: 12px; transition: 0.2s; }
-        .section-header .child-selector .child-btn:hover { border-color: #166534; }
-        .section-header .child-selector .child-btn.active { background: #166534; color: white; border-color: #166534; }
-        
-        .table-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 12px; }
-        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
-        .data-table th, .data-table td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #edf2f7; white-space: nowrap; }
-        .data-table th { background: #f8fafc; font-weight: 600; }
-        .data-table tr:hover { background: #f8fafc; }
-        .grade-badge { display: inline-block; padding: 3px 10px; border-radius: 30px; color: white; font-size: 10px; font-weight: bold; white-space: nowrap; }
-        
-        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 12px; }
-        .info-item { background: #f8fafc; padding: 12px 16px; border-radius: 12px; }
-        .info-item .label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
-        .info-item .value { font-size: 16px; font-weight: 600; color: #1a3a1a; margin-top: 2px; }
-        .info-item .value .badge { font-size: 12px; font-weight: 500; padding: 2px 12px; border-radius: 20px; display: inline-block; }
-        .badge-boarding { background: #166534; color: white; }
-        .badge-day { background: #64748b; color: white; }
-        .badge-paid { background: #166534; color: white; }
-        .badge-partial { background: #f59e0b; color: white; }
-        .badge-unpaid { background: #dc2626; color: white; }
-        
-        /* ===== TOAST ===== */
-        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 40px; z-index: 3000; animation: fadeOut 3s ease; font-size: 13px; max-width: 90%; text-align: center; word-wrap: break-word; }
-        @keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-        
-        /* ===== MODAL ===== */
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; }
-        .modal-content { background: white; border-radius: 28px; max-width: 700px; width: 90%; padding: 25px; max-height: 85vh; overflow-y: auto; }
-        .modal-content .close-modal { float: right; background: none; border: none; font-size: 22px; cursor: pointer; color: #94a3b8; }
-        .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
-        input, select, textarea { border-radius: 12px; border: 1px solid #ddd; padding: 10px 12px; font-size: 13px; width: 100%; }
-        input:focus, select:focus { outline: none; border-color: #166534; }
-        label { font-weight: 500; display: block; margin-top: 10px; margin-bottom: 4px; font-size: 13px; color: #1a3a1a; }
-        
-        /* ===== LOGIN ===== */
-        .auth-container { max-width: 440px; margin: 40px auto; background: white; border-radius: 40px; padding: 40px 35px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-        .auth-container .logo { width: 70px; height: 70px; border-radius: 50%; background: #0a2f2a; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; color: white; font-size: 32px; }
-        .auth-container h2 { color: #0a2f2a; }
-        .auth-container .sub { color: #64748b; font-size: 14px; margin-bottom: 20px; }
-        .auth-container .login-form input { margin: 8px 0; }
-        .auth-container .login-form button { width: 100%; justify-content: center; margin-top: 10px; }
-        .auth-container .moe-field { background: #f0fdf4; border-radius: 12px; padding: 12px; margin: 10px 0; border: 2px dashed #166534; }
-        .auth-container .moe-field input { margin-top: 6px; background: white; }
-        
-        /* ===== MESSAGES ===== */
-        .msg-thread { max-height: 400px; overflow-y: auto; padding: 10px; }
-        .msg-thread .msg { padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; max-width: 80%; }
-        .msg-thread .msg.parent { background: #166534; color: white; margin-left: auto; }
-        .msg-thread .msg.teacher { background: #f1f5f9; }
-        .msg-thread .msg .time { font-size: 10px; opacity: 0.7; margin-top: 4px; display: block; }
-        .msg-input-area { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-        .msg-input-area textarea { flex: 2; min-width: 200px; }
-        
-        /* ===== ATTENDANCE ===== */
-        .attendance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 8px; margin-top: 10px; }
-        .attendance-grid .day { padding: 8px 12px; border-radius: 10px; text-align: center; font-size: 12px; }
-        .attendance-grid .day.present { background: #e6f7e6; color: #166534; }
-        .attendance-grid .day.absent { background: #fee2e2; color: #dc2626; }
-        .attendance-grid .day .date { display: block; font-weight: 600; font-size: 14px; }
-        
-        /* ===== RESPONSIVE ===== */
-        @media (max-width: 768px) {
-            .sidebar { transform: translateX(-260px); }
-            .sidebar.open { transform: translateX(0); }
-            .main-content { margin-left: 0; padding: 70px 12px 20px; }
-            .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
-            .data-table { font-size: 12px; }
-            .data-table th, .data-table td { padding: 8px 4px; }
-            .auth-container { margin: 20px 12px; padding: 30px 20px; }
-            .info-grid { grid-template-columns: 1fr; }
-            .stats-grid { grid-template-columns: repeat(2,1fr); }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
         }
-        
-        /* ===== MISC ===== */
-        .fee-summary { display: flex; gap: 20px; flex-wrap: wrap; padding: 15px; background: #f8fafc; border-radius: 12px; margin-bottom: 15px; }
-        .fee-summary .fee-item { flex: 1; min-width: 120px; }
-        .fee-summary .fee-item .amount { font-size: 24px; font-weight: 700; }
-        .fee-summary .fee-item .label { font-size: 12px; color: #64748b; }
-        .fee-summary .fee-item.paid .amount { color: #166534; }
-        .fee-summary .fee-item.outstanding .amount { color: #dc2626; }
-        .fee-summary .fee-item.total .amount { color: #1a3a1a; }
-        
-        .homework-item { padding: 12px 16px; border-bottom: 1px solid #eef2f5; }
-        .homework-item:last-child { border-bottom: none; }
-        .homework-item .title { font-weight: 600; font-size: 15px; }
-        .homework-item .meta { font-size: 12px; color: #64748b; margin-top: 4px; }
-        .homework-item .desc { margin-top: 6px; color: #334155; }
-        
-        .whatsapp-float { position: fixed; bottom: 20px; right: 20px; background: #25D366; color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 12px rgba(37,211,102,0.4); cursor: pointer; z-index: 999; }
-        footer { text-align: center; padding: 20px; color: #64748b; font-size: 12px; border-top: 1px solid #e2e8f0; margin-top: 20px; }
-        
-        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 10000; color: white; font-size: 18px; flex-direction: column; gap: 15px; }
-        .report-preview { background: #f8fafc; padding: 20px; border-radius: 12px; margin-top: 10px; }
-        .report-preview .subject-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef2f5; }
-        .report-preview .subject-row:last-child { border-bottom: none; }
-        .report-preview .total-row { margin-top: 10px; padding-top: 10px; border-top: 2px solid #166534; font-weight: 600; }
-        .grade-x-badge { background: #7c3aed; color: white; padding: 2px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; display: inline-block; margin-left: 6px; }
-        #fileInput { display: none; }
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        .watermark {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            font-size: 10px;
+            color: rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.5);
+            padding: 4px 10px;
+            border-radius: 20px;
+            z-index: 999;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 260px;
+            height: 100%;
+            background: #0a2f2a;
+            color: white;
+            z-index: 1000;
+            transition: transform 0.3s;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .sidebar.closed {
+            transform: translateX(-260px);
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        .sidebar-header h2 {
+            font-size: 22px;
+        }
+        .sidebar-header h2 i,
+        .sidebar-header h2 span {
+            color: #ffcd3c;
+        }
+        .sidebar-header .moe-badge {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 4px;
+            display: block;
+        }
+        .sidebar-header .parent-name {
+            font-size: 14px;
+            color: #e2e8f0;
+            margin-top: 6px;
+        }
+        .nav-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: rgba(255, 255, 255, 0.85);
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 3px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(255, 205, 60, 0.2);
+            color: #ffdf7e;
+        }
+        .nav-item .badge {
+            background: #dc2626;
+            color: white;
+            font-size: 9px;
+            padding: 1px 8px;
+            border-radius: 12px;
+            margin-left: auto;
+        }
+        .nav-item .child-count {
+            background: #166534;
+            color: white;
+            font-size: 9px;
+            padding: 1px 8px;
+            border-radius: 12px;
+            margin-left: auto;
+        }
+        .main-content {
+            margin-left: 260px;
+            padding: 20px;
+            min-height: 100vh;
+            transition: margin-left 0.3s;
+        }
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #0a2f2a;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .top-bar {
+            background: white;
+            border-radius: 20px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .top-bar .parent-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .top-bar .parent-info .name {
+            font-weight: 600;
+        }
+        .top-bar .parent-info .school {
+            color: #64748b;
+            font-size: 13px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .stat-icon {
+            background: #e8f5e9;
+            border-radius: 18px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #1e6b3b;
+        }
+        .stat-card .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a3a1a;
+        }
+        .stat-card .stat-label {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .action-btn {
+            background: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 13px;
+            border: 1px solid #ddd;
+        }
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+        }
+        .action-btn.primary {
+            background: #166534;
+            color: white;
+            border: none;
+        }
+        .action-btn.warning {
+            background: #f59e0b;
+            color: white;
+            border: none;
+        }
+        .action-btn.excel {
+            background: #0f7b3a;
+            color: white;
+            border: none;
+        }
+        .action-btn.danger {
+            background: #dc2626;
+            color: white;
+            border: none;
+        }
+        .action-btn.info {
+            background: #0284c7;
+            color: white;
+            border: none;
+        }
+        .action-btn.whatsapp {
+            background: #25D366;
+            color: white;
+            border: none;
+        }
+        .action-btn.purple {
+            background: #7c3aed;
+            color: white;
+            border: none;
+        }
+        .action-btn.teal {
+            background: #0d9488;
+            color: white;
+            border: none;
+        }
+        .action-btn.outline {
+            background: transparent;
+            border: 2px solid #166534;
+            color: #166534;
+        }
+        .action-btn.outline:hover {
+            background: #166534;
+            color: white;
+        }
+        .section-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eef2f5;
+        }
+        .section-header h3 {
+            font-size: 18px;
+            color: #1a3a1a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 12px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 600px;
+        }
+        .data-table th,
+        .data-table td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+            white-space: nowrap;
+        }
+        .data-table th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+        .data-table tr:hover {
+            background: #f8fafc;
+        }
+        .grade-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 30px;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .info-item {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 12px;
+        }
+        .info-item .label {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .info-item .value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a3a1a;
+            margin-top: 2px;
+        }
+        .badge-boarding {
+            background: #166534;
+            color: white;
+        }
+        .badge-day {
+            background: #64748b;
+            color: white;
+        }
+        .badge-paid {
+            background: #166534;
+            color: white;
+        }
+        .badge-partial {
+            background: #f59e0b;
+            color: white;
+        }
+        .badge-unpaid {
+            background: #dc2626;
+            color: white;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            z-index: 3000;
+            animation: fadeOut 3s ease;
+            font-size: 13px;
+            max-width: 90%;
+            text-align: center;
+            word-wrap: break-word;
+        }
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+            }
+            70% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 28px;
+            max-width: 700px;
+            width: 90%;
+            padding: 25px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-content .close-modal {
+            float: right;
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        input,
+        select,
+        textarea {
+            border-radius: 12px;
+            border: 1px solid #ddd;
+            padding: 10px 12px;
+            font-size: 13px;
+            width: 100%;
+        }
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #166534;
+        }
+        label {
+            font-weight: 500;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 4px;
+            font-size: 13px;
+            color: #1a3a1a;
+        }
+        .auth-container {
+            max-width: 440px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 40px;
+            padding: 40px 35px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .auth-container .logo {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #0a2f2a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            color: white;
+            font-size: 32px;
+        }
+        .auth-container h2 {
+            color: #0a2f2a;
+        }
+        .auth-container .sub {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .auth-container .login-form input {
+            margin: 8px 0;
+        }
+        .auth-container .login-form button {
+            width: 100%;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .auth-container .moe-field {
+            background: #f0fdf4;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px dashed #166534;
+        }
+        .auth-container .moe-field input {
+            margin-top: 6px;
+            background: white;
+        }
+        .msg-thread {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .msg-thread .msg {
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            max-width: 80%;
+        }
+        .msg-thread .msg.parent {
+            background: #166534;
+            color: white;
+            margin-left: auto;
+        }
+        .msg-thread .msg.teacher {
+            background: #f1f5f9;
+        }
+        .msg-thread .msg .time {
+            font-size: 10px;
+            opacity: 0.7;
+            margin-top: 4px;
+            display: block;
+        }
+        .msg-input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .msg-input-area textarea {
+            flex: 2;
+            min-width: 200px;
+        }
+        .attendance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .attendance-grid .day {
+            padding: 8px 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .attendance-grid .day.present {
+            background: #e6f7e6;
+            color: #166534;
+        }
+        .attendance-grid .day.absent {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        .attendance-grid .day .date {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .fee-summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+        .fee-summary .fee-item {
+            flex: 1;
+            min-width: 120px;
+        }
+        .fee-summary .fee-item .amount {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .fee-summary .fee-item .label {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .fee-summary .fee-item.paid .amount {
+            color: #166534;
+        }
+        .fee-summary .fee-item.outstanding .amount {
+            color: #dc2626;
+        }
+        .fee-summary .fee-item.total .amount {
+            color: #1a3a1a;
+        }
+        .homework-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #eef2f5;
+        }
+        .homework-item:last-child {
+            border-bottom: none;
+        }
+        .homework-item .title {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .homework-item .meta {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .homework-item .desc {
+            margin-top: 6px;
+            color: #334155;
+        }
+        .grade-x-badge {
+            background: #7c3aed;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 12px;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 20px;
+        }
+        #fileInput {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-260px);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 70px 12px 20px;
+            }
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .data-table {
+                font-size: 12px;
+            }
+            .data-table th,
+            .data-table td {
+                padding: 8px 4px;
+            }
+            .auth-container {
+                margin: 20px 12px;
+                padding: 30px 20px;
+            }
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
     </style>
 </head>
 <body>
+
     <div class="watermark">EduNexa Parent Portal</div>
-    
-    <!-- ====== LOGIN SECTION ====== -->
+
+    <!-- ===== LOGIN ===== -->
     <div id="authSection">
         <div class="auth-container">
             <div class="logo"><i class="fas fa-user-friends"></i></div>
             <h2>EduNexa <span style="color:#f59e0b;">Parent</span></h2>
             <p class="sub">Track your child's academic journey</p>
-            
             <form class="login-form" onsubmit="return false;" id="loginForm">
                 <div class="moe-field">
                     <i class="fas fa-school" style="color:#166534;"></i>
@@ -185,7 +693,6 @@
                 <input type="password" id="parentLoginPassword" placeholder="Password" required>
                 <button type="button" class="action-btn primary" onclick="window.doParentLogin()">Login to Portal</button>
             </form>
-            
             <div style="margin-top:15px; font-size:12px; color:#94a3b8;">
                 <i class="fas fa-lock"></i> Secure login • Contact school if you forgot your password
             </div>
@@ -194,8 +701,8 @@
             </div>
         </div>
     </div>
-    
-    <!-- ====== SIDEBAR ====== -->
+
+    <!-- ===== SIDEBAR ===== -->
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <h2><i class="fas fa-user-friends"></i> EduNexa <span>Parent</span></h2>
@@ -213,12 +720,11 @@
             <div class="nav-item" onclick="window.doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
         </div>
     </div>
-    
-    <!-- ====== MAIN APP ====== -->
+
+    <!-- ===== MAIN ===== -->
     <div class="main-content" id="mainApp" style="display:none;">
         <button class="mobile-menu-btn" onclick="window.toggleSidebar()"><i class="fas fa-bars"></i></button>
-        
-        <!-- TOP BAR -->
+
         <div class="top-bar">
             <div class="parent-info">
                 <i class="fas fa-user-circle" style="font-size:28px; color:#166534;"></i>
@@ -230,8 +736,8 @@
             </div>
             <div><i class="fab fa-whatsapp"></i> 0718899014</div>
         </div>
-        
-        <!-- ===== DASHBOARD ===== -->
+
+        <!-- DASHBOARD -->
         <div id="dashboardSection">
             <div class="stats-grid" id="dashboardStats"></div>
             <div class="quick-actions">
@@ -240,26 +746,22 @@
                 <button class="action-btn warning" onclick="window.showSection('fees')">💰 Fees</button>
                 <button class="action-btn purple" onclick="window.showSection('messages')">💬 Messages</button>
             </div>
-            
-            <!-- Child Quick Cards -->
             <div id="dashboardChildrenCards"></div>
-            
-            <!-- Recent Activity -->
             <div class="section-card">
                 <div class="section-header"><h3>📋 Recent Activity</h3></div>
                 <div id="recentActivityContainer"><p style="color:#64748b; padding:10px;">No recent activity.</p></div>
             </div>
         </div>
-        
-        <!-- ===== CHILDREN ===== -->
+
+        <!-- CHILDREN -->
         <div id="childrenSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header"><h3>👨‍👦 My Children</h3></div>
                 <div id="childrenListContainer"></div>
             </div>
         </div>
-        
-        <!-- ===== MARKS & REPORTS ===== -->
+
+        <!-- MARKS -->
         <div id="marksSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header">
@@ -270,18 +772,15 @@
                         <button class="action-btn excel" onclick="window.exportParentMarks()">Export</button>
                     </div>
                 </div>
-                <div id="marksContainer">
-                    <div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div>
-                </div>
+                <div id="marksContainer"><div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div></div>
             </div>
-            <!-- Grade X Report -->
             <div class="section-card" id="gradeXReportCard" style="display:none;">
                 <div class="section-header"><h3>📄 Grade X – Final Report <span class="grade-x-badge">Archived</span></h3></div>
                 <div id="gradeXReportContainer"></div>
             </div>
         </div>
-        
-        <!-- ===== ATTENDANCE ===== -->
+
+        <!-- ATTENDANCE -->
         <div id="attendanceSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header">
@@ -291,13 +790,11 @@
                         <button class="action-btn primary" onclick="window.loadParentAttendance()">Load</button>
                     </div>
                 </div>
-                <div id="attendanceContainer">
-                    <div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div>
-                </div>
+                <div id="attendanceContainer"><div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div></div>
             </div>
         </div>
-        
-        <!-- ===== FEES ===== -->
+
+        <!-- FEES -->
         <div id="feesSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header">
@@ -307,13 +804,11 @@
                         <button class="action-btn primary" onclick="window.loadParentFees()">Load</button>
                     </div>
                 </div>
-                <div id="feesContainer">
-                    <div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div>
-                </div>
+                <div id="feesContainer"><div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div></div>
             </div>
         </div>
-        
-        <!-- ===== HOMEWORK ===== -->
+
+        <!-- HOMEWORK -->
         <div id="homeworkSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header">
@@ -323,13 +818,11 @@
                         <button class="action-btn primary" onclick="window.loadParentHomework()">Load</button>
                     </div>
                 </div>
-                <div id="homeworkContainer">
-                    <div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div>
-                </div>
+                <div id="homeworkContainer"><div style="text-align:center; padding:30px; color:#64748b;">Select a child and click Load.</div></div>
             </div>
         </div>
-        
-        <!-- ===== MESSAGES ===== -->
+
+        <!-- MESSAGES -->
         <div id="messagesSection" style="display:none;">
             <div class="section-card">
                 <div class="section-header"><h3>💬 Messages</h3></div>
@@ -346,12 +839,11 @@
                 </div>
             </div>
         </div>
-        
+
         <footer>© 2025 EduNexa Parent Portal | Powered by Blessing Kijana 0718899014</footer>
     </div>
-    
-    <!-- ====== MODALS ====== -->
-    <!-- View Child Detail Modal -->
+
+    <!-- MODALS -->
     <div id="childDetailModal" class="modal">
         <div class="modal-content">
             <button class="close-modal" onclick="window.closeModal('childDetailModal')">&times;</button>
@@ -359,8 +851,6 @@
             <div id="childDetailContent"></div>
         </div>
     </div>
-    
-    <!-- Grade X Report Modal -->
     <div id="gradeXReportModal" class="modal">
         <div class="modal-content">
             <button class="close-modal" onclick="window.closeModal('gradeXReportModal')">&times;</button>
@@ -368,9 +858,11 @@
             <div id="gradeXReportModalContent"></div>
         </div>
     </div>
-    
+
     <script>
-        // ==================== FIREBASE CONFIG ====================
+        // =====================================================================
+        //  FIREBASE CONFIG
+        // =====================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyDrl4NXoDMygB8JBvffWex6owEf2y8_bjI",
             authDomain: "edunexa-cf19f.firebaseapp.com",
@@ -379,16 +871,15 @@
             messagingSenderId: "298034513849",
             appId: "1:298034513849:web:8a17d29307dd1a86ed1868"
         };
-        
+
         let auth, db;
         let currentUser = null;
-        let currentParent = null;       // parent document data
-        let parentChildren = [];        // students linked to this parent
-        let parentSchoolData = null;    // the school document
-        let parentUnsubscribe = null;
-        let parentGradeXStudents = [];  // Grade X archived students
-        
-        // ==================== INIT ====================
+        let currentParent = null; // { id, name, email, phone, children: [], auth_uid, ... }
+        let parentChildren = []; // array of student objects
+        let parentSchoolData = null; // { id, settings: { name, moeCode }, ... }
+        let parentUnsubscribers = []; // array of unsub functions
+        let parentGradeXStudents = [];
+
         try {
             if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
             auth = firebase.auth();
@@ -396,9 +887,11 @@
             db.enablePersistence({ synchronizeTabs: true })
                 .then(() => console.log('✅ Offline persistence enabled'))
                 .catch((err) => console.warn('⚠️ Offline persistence error:', err));
-        } catch(e) { console.log("Firebase error:", e); }
-        
-        // ==================== HELPERS ====================
+        } catch (e) { console.log("Firebase error:", e); }
+
+        // =====================================================================
+        //  HELPERS
+        // =====================================================================
         function showToast(msg, isErr) {
             try {
                 let t = document.createElement("div");
@@ -406,25 +899,41 @@
                 t.style.background = isErr ? "#dc2626" : "#166534";
                 t.innerHTML = msg;
                 document.body.appendChild(t);
-                setTimeout(() => { if(t.parentNode) t.remove(); }, 3000);
-            } catch(e) { console.error("Toast error:", e); }
+                setTimeout(() => { if (t.parentNode) t.remove(); }, 3000);
+            } catch (e) { console.error("Toast error:", e); }
         }
+
         function closeModal(id) {
-            try { document.getElementById(id).style.display = "none"; } catch(e) {}
+            try { document.getElementById(id).style.display = "none"; } catch (e) {}
         }
+
         function toggleSidebar() {
             document.getElementById("sidebar").classList.toggle("open");
         }
-        function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
-        function safeToLower(str) { return (str || '').toLowerCase(); }
-        
-        // ==================== SUBJECTS ====================
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
+        }
+
+        // =====================================================================
+        //  SUBJECTS & PERFORMANCE
+        // =====================================================================
         const subjectsMap = {
-            prePrimary: ["Language Activities", "Mathematical Activities", "Environmental Activities", "Psychomotor Activities", "Religious Education"],
-            lowerPrimary: ["English", "Kiswahili", "Mathematics", "Environmental Activities", "Creative Arts", "Religious Education"],
-            upperPrimary: ["English", "Kiswahili", "Mathematics", "Agriculture and Nutrition", "Science and Technology", "Social Studies", "Religious Education", "Creative Arts"],
-            juniorSecondary: ["English", "Kiswahili", "Mathematics", "Integrated Science", "Pre-Technical Studies", "Agriculture and Nutrition", "Religious Education", "Social Studies", "Creative Arts"]
+            prePrimary: ["Language Activities", "Mathematical Activities", "Environmental Activities",
+                "Psychomotor Activities", "Religious Education"
+            ],
+            lowerPrimary: ["English", "Kiswahili", "Mathematics", "Environmental Activities", "Creative Arts",
+                "Religious Education"
+            ],
+            upperPrimary: ["English", "Kiswahili", "Mathematics", "Agriculture and Nutrition", "Science and Technology",
+                "Social Studies", "Religious Education", "Creative Arts"
+            ],
+            juniorSecondary: ["English", "Kiswahili", "Mathematics", "Integrated Science", "Pre-Technical Studies",
+                "Agriculture and Nutrition", "Religious Education", "Social Studies", "Creative Arts"
+            ]
         };
+
         function getSubjects(grade) {
             if (!grade) return [];
             if (grade === "PP1" || grade === "PP2") return subjectsMap.prePrimary;
@@ -434,9 +943,20 @@
             if (n <= 6) return subjectsMap.upperPrimary;
             return subjectsMap.juniorSecondary;
         }
-        function avg(s) { if (!s.marks) return 0; let vals = Object.values(s.marks); if (vals.length === 0) return 0; return vals.reduce((a,b)=>a+b,0)/vals.length; }
-        function getMark(s, area) { if (!s.marks) return 0; let key = area.toLowerCase().replace(/[^a-z]/g,''); return s.marks[key] || 0; }
-        
+
+        function avgStudent(s) {
+            if (!s.marks) return 0;
+            let vals = Object.values(s.marks);
+            if (vals.length === 0) return 0;
+            return vals.reduce((a, b) => a + b, 0) / vals.length;
+        }
+
+        function getMark(s, area) {
+            if (!s.marks) return 0;
+            let key = area.toLowerCase().replace(/[^a-z]/g, '');
+            return s.marks[key] || 0;
+        }
+
         const performanceLevels = {
             "EE1": { min: 90, max: 100, code: "EE1", points: 8, descriptor: "Exceptional", color: "#0d9488" },
             "EE2": { min: 75, max: 89, code: "EE2", points: 7, descriptor: "Very Good", color: "#14b8a6" },
@@ -447,73 +967,100 @@
             "BE1": { min: 11, max: 20, code: "BE1", points: 2, descriptor: "Well Below", color: "#ef4444" },
             "BE2": { min: 0, max: 10, code: "BE2", points: 1, descriptor: "Minimal", color: "#dc2626" }
         };
+
         function getPerformanceLevel(score) {
             for (let [code, data] of Object.entries(performanceLevels)) {
-                if (score >= data.min && score <= data.max) return { code, points: data.points, descriptor: data.descriptor, color: data.color };
+                if (score >= data.min && score <= data.max) return { code, points: data.points, descriptor: data.descriptor,
+                    color: data.color };
             }
             return { code: "BE2", points: 1, descriptor: "Minimal", color: "#dc2626" };
         }
-        
-        // ==================== PARENT LOGIN ====================
+
+        function findClassTeacher(grade, stream) {
+            const teachers = parentSchoolData?.teachers || [];
+            const t = teachers.find(tch => tch.grade === grade && tch.stream === stream);
+            return t ? t.name : null;
+        }
+
+        // =====================================================================
+        //  LOGIN  –  reads parent from schools/{schoolId}/parents/{parentUid}
+        // =====================================================================
         window.doParentLogin = async function() {
             const email = document.getElementById('parentLoginEmail').value.trim();
             const password = document.getElementById('parentLoginPassword').value;
             const moeCode = document.getElementById('parentMoeCode').value.trim().toUpperCase();
-            
+
             if (!email || !password || !moeCode) {
                 showToast('Please fill in all fields.', true);
                 return;
             }
-            
+
             try {
                 const cred = await auth.signInWithEmailAndPassword(email, password);
                 currentUser = cred.user;
-                
-                // Find parent account
-                const parentDoc = await db.collection('parents')
-                    .where('auth_uid', '==', currentUser.uid)
-                    .where('moeCode', '==', moeCode)
-                    .get();
-                
-                if (parentDoc.empty) {
-                    await auth.signOut();
-                    showToast('❌ No parent account found for this school. Please check your MOE code.', true);
-                    return;
-                }
-                
-                const doc = parentDoc.docs[0];
-                currentParent = { id: doc.id, ...doc.data() };
-                
-                // Find school
-                const schoolDoc = await db.collection('schools')
+
+                // 1) Find the school by MOE code
+                const schoolSnapshot = await db.collection('schools')
                     .where('settings.moeCode', '==', moeCode)
+                    .limit(1)
                     .get();
-                
-                if (schoolDoc.empty) {
+
+                if (schoolSnapshot.empty) {
                     await auth.signOut();
                     showToast('❌ School not found. Please check your MOE code.', true);
                     return;
                 }
-                
-                parentSchoolData = { id: schoolDoc.docs[0].id, ...schoolDoc.docs[0].data() };
-                
-                // Load children
+                const schoolDoc = schoolSnapshot.docs[0];
+                const schoolId = schoolDoc.id;
+                parentSchoolData = { id: schoolId, ...schoolDoc.data() };
+
+                // 2) Find the parent under this school: schools/{schoolId}/parents/{parentUid}
+                const parentRef = db.collection('schools').doc(schoolId).collection('parents').doc(currentUser.uid);
+                const parentSnap = await parentRef.get();
+
+                if (!parentSnap.exists) {
+                    // Fallback: try root-level parents collection (legacy)
+                    const legacyParent = await db.collection('parents')
+                        .where('auth_uid', '==', currentUser.uid)
+                        .where('moeCode', '==', moeCode)
+                        .limit(1)
+                        .get();
+                    if (legacyParent.empty) {
+                        await auth.signOut();
+                        showToast('❌ No parent account found for this school.', true);
+                        return;
+                    }
+                    const pDoc = legacyParent.docs[0];
+                    currentParent = { id: pDoc.id, ...pDoc.data() };
+                    // Migrate: write to new location
+                    await parentRef.set({
+                        name: currentParent.name || 'Parent',
+                        email: currentParent.email || email,
+                        phone: currentParent.phone || '',
+                        children: currentParent.childIds || [],
+                        auth_uid: currentUser.uid,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                    showToast('🔄 Account migrated to new structure.', false);
+                } else {
+                    currentParent = { id: currentUser.uid, ...parentSnap.data() };
+                }
+
+                // 3) Load children
                 await loadParentData();
-                
-                // Show main app
+
+                // 4) Show app
                 document.getElementById('authSection').style.display = 'none';
                 document.getElementById('mainApp').style.display = 'block';
-                
-                // Update UI
+
                 document.getElementById('topParentName').textContent = currentParent.name || 'Parent';
                 document.getElementById('topParentSchool').textContent = parentSchoolData.settings?.name || 'School';
                 document.getElementById('topChildrenCount').textContent = `${parentChildren.length} Children`;
                 document.getElementById('sidebarParentName').textContent = currentParent.name || 'Parent';
                 document.getElementById('sidebarMoeCode').textContent = `MOE: ${moeCode}`;
-                
+
                 showToast(`Welcome, ${currentParent.name}!`, false);
-                
-                // Load all sections
+
                 loadParentDashboard();
                 loadParentChildren();
                 populateChildSelectors();
@@ -522,58 +1069,109 @@
                 loadParentFees();
                 loadParentHomework();
                 loadParentMessages();
-                
-            } catch(e) {
+
+            } catch (e) {
                 console.error("Login error:", e);
                 showToast('❌ Login failed: ' + e.message, true);
             }
         };
-        
-        // ==================== LOAD PARENT DATA ====================
+
+        // =====================================================================
+        //  LOAD PARENT DATA  –  reads schools/{schoolId}/students/{childId}
+        // =====================================================================
         async function loadParentData() {
             if (!currentParent || !parentSchoolData) return;
-            
-            const allStudents = parentSchoolData.students || [];
-            const linkedIds = currentParent.childIds || [];
-            
-            // Get active children
-            parentChildren = allStudents.filter(s => linkedIds.includes(s.id));
-            
-            // Get Grade X students (archived)
-            const gradeXAll = parentSchoolData.gradeXStudents || [];
-            parentGradeXStudents = gradeXAll.filter(s => linkedIds.includes(s.id));
-            
-            // Real-time listener
-            if (parentUnsubscribe) {
-                parentUnsubscribe();
-                parentUnsubscribe = null;
-            }
-            
-            parentUnsubscribe = db.collection('schools').doc(parentSchoolData.id)
-                .onSnapshot((snap) => {
-                    if (snap.exists) {
-                        const data = snap.data();
-                        parentSchoolData = { id: snap.id, ...data };
-                        const all = parentSchoolData.students || [];
-                        const linked = currentParent.childIds || [];
-                        parentChildren = all.filter(s => linked.includes(s.id));
-                        parentGradeXStudents = (parentSchoolData.gradeXStudents || []).filter(s => linked.includes(s.id));
-                        populateChildSelectors();
-                        loadParentDashboard();
-                        loadParentChildren();
-                        showToast('🔄 Data updated', false);
+
+            const schoolId = parentSchoolData.id;
+            const childIds = currentParent.children || [];
+
+            // Clear old listeners
+            parentUnsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+            parentUnsubscribers = [];
+
+            // Load each child from students subcollection
+            const loaded = [];
+            for (const childId of childIds) {
+                try {
+                    const docSnap = await db.collection('schools').doc(schoolId)
+                        .collection('students').doc(childId).get();
+                    if (docSnap.exists) {
+                        const data = docSnap.data();
+                        loaded.push({ id: childId, ...data });
+
+                        // ---- real-time listener for student changes ----
+                        const unsub = db.collection('schools').doc(schoolId)
+                            .collection('students').doc(childId)
+                            .onSnapshot((snap) => {
+                                if (snap.exists) {
+                                    const updated = { id: childId, ...snap.data() };
+                                    const idx = parentChildren.findIndex(c => c.id === childId);
+                                    if (idx !== -1) parentChildren[idx] = updated;
+                                    else parentChildren.push(updated);
+                                    // Refresh UI
+                                    refreshAllUI();
+                                }
+                            }, (err) => console.warn('Student listener error:', err));
+                        parentUnsubscribers.push(unsub);
+
+                        // ---- real-time listener for marks ----
+                        const unsubMarks = db.collection('schools').doc(schoolId)
+                            .collection('markSheets')
+                            .where('studentId', '==', childId)
+                            .onSnapshot((snapshot) => {
+                                const marks = snapshot.docs.map(d => d.data());
+                                const child = parentChildren.find(c => c.id === childId);
+                                if (child) {
+                                    // Merge marks: use the latest mark sheet for each subject
+                                    const merged = {};
+                                    marks.forEach(m => {
+                                        if (m.subject && m.score !== undefined) {
+                                            merged[m.subject.toLowerCase().replace(/[^a-z]/g, '')] = m.score;
+                                        }
+                                    });
+                                    child.marks = merged;
+                                }
+                                refreshAllUI();
+                            }, (err) => console.warn('Marks listener error:', err));
+                        parentUnsubscribers.push(unsubMarks);
+
+                    } else {
+                        console.warn('Student not found:', childId);
                     }
-                }, (err) => {
-                    console.warn('Listener error:', err);
-                });
-        }
-        
-        // ==================== LOGOUT ====================
-        window.doLogout = async function() {
-            if (parentUnsubscribe) {
-                parentUnsubscribe();
-                parentUnsubscribe = null;
+                } catch (e) {
+                    console.warn('Error loading student:', childId, e);
+                }
             }
+
+            parentChildren = loaded;
+
+            // Load Grade X (archived) – stored in school doc under gradeXStudents array
+            const gradeXAll = parentSchoolData.gradeXStudents || [];
+            parentGradeXStudents = gradeXAll.filter(s => childIds.includes(s.id));
+        }
+
+        function refreshAllUI() {
+            loadParentDashboard();
+            loadParentChildren();
+            populateChildSelectors();
+            // Reload current section if visible
+            const visible = document.querySelector('.main-content > div:not([style*="display:none"])');
+            if (visible) {
+                const id = visible.id.replace('Section', '');
+                if (id === 'marks') loadParentMarks();
+                else if (id === 'attendance') loadParentAttendance();
+                else if (id === 'fees') loadParentFees();
+                else if (id === 'homework') loadParentHomework();
+                else if (id === 'messages') loadParentMessages();
+            }
+        }
+
+        // =====================================================================
+        //  LOGOUT
+        // =====================================================================
+        window.doLogout = async function() {
+            parentUnsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+            parentUnsubscribers = [];
             await auth.signOut();
             currentUser = null;
             currentParent = null;
@@ -583,23 +1181,24 @@
             document.getElementById('mainApp').style.display = 'none';
             showToast('Logged out', false);
         };
-        
-        // ==================== NAVIGATION ====================
+
+        // =====================================================================
+        //  NAVIGATION
+        // =====================================================================
         window.showSection = function(section) {
-            const sections = ['dashboard','children','marks','attendance','fees','homework','messages'];
+            const sections = ['dashboard', 'children', 'marks', 'attendance', 'fees', 'homework', 'messages'];
             sections.forEach(s => {
                 const el = document.getElementById(s + 'Section');
                 if (el) el.style.display = s === section ? 'block' : 'none';
             });
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             const navItems = document.querySelectorAll('.nav-item');
-            const map = { dashboard:0, children:1, marks:2, attendance:3, fees:4, homework:5, messages:6 };
+            const map = { dashboard: 0, children: 1, marks: 2, attendance: 3, fees: 4, homework: 5, messages: 6 };
             if (map[section] !== undefined && navItems[map[section]]) {
                 navItems[map[section]].classList.add('active');
             }
             if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
-            
-            // Refresh section data
+
             if (section === 'children') loadParentChildren();
             if (section === 'marks') loadParentMarks();
             if (section === 'attendance') loadParentAttendance();
@@ -607,8 +1206,10 @@
             if (section === 'homework') loadParentHomework();
             if (section === 'messages') loadParentMessages();
         };
-        
-        // ==================== POPULATE CHILD SELECTORS ====================
+
+        // =====================================================================
+        //  POPULATE CHILD SELECTORS
+        // =====================================================================
         function populateChildSelectors() {
             const selectors = ['marksChildSelector', 'attendanceChildSelector', 'feesChildSelector', 'homeworkChildSelector'];
             selectors.forEach(id => {
@@ -621,7 +1222,6 @@
                     opt.textContent = `${c.name} (${c.class} - ${c.stream})`;
                     sel.appendChild(opt);
                 });
-                // Also add Grade X children
                 parentGradeXStudents.forEach(c => {
                     const opt = document.createElement('option');
                     opt.value = c.id;
@@ -631,16 +1231,18 @@
                 });
             });
         }
-        
-        // ==================== DASHBOARD ====================
+
+        // =====================================================================
+        //  DASHBOARD
+        // =====================================================================
         function loadParentDashboard() {
             const total = parentChildren.length;
-            const avgAll = total ? parentChildren.reduce((a,b)=>a+avg(b),0)/total : 0;
-            const passCount = parentChildren.filter(s => avg(s) >= 50).length;
-            const passRate = total ? (passCount/total*100).toFixed(1) : 0;
+            const avgAll = total ? parentChildren.reduce((a, b) => a + avgStudent(b), 0) / total : 0;
+            const passCount = parentChildren.filter(s => avgStudent(s) >= 50).length;
+            const passRate = total ? (passCount / total * 100).toFixed(1) : 0;
             const totalFees = parentChildren.reduce((sum, c) => sum + (c.feeBalance || 0), 0);
             const totalPaid = parentChildren.reduce((sum, c) => sum + (c.feePaid || 0), 0);
-            
+
             document.getElementById('dashboardStats').innerHTML = `
                 <div class="stat-card" onclick="window.showSection('children')">
                     <div class="stat-icon"><i class="fas fa-child"></i></div>
@@ -659,13 +1261,13 @@
                     <div><div class="stat-value">${passRate}%</div><div class="stat-label">Pass Rate</div></div>
                 </div>
             `;
-            
-            // Children quick cards
-            let html = '<div class="section-card"><div class="section-header"><h3>👨‍👦 My Children</h3></div><div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px,1fr)); gap:15px;">';
+
+            let html =
+                '<div class="section-card"><div class="section-header"><h3>👨‍👦 My Children</h3></div><div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px,1fr)); gap:15px;">';
             parentChildren.forEach(c => {
-                const level = getPerformanceLevel(avg(c));
+                const level = getPerformanceLevel(avgStudent(c));
                 html += `
-                    <div style="background:#f8fafc; border-radius:16px; padding:16px; cursor:pointer;" onclick="window.viewChildDetail(${c.id})">
+                    <div style="background:#f8fafc; border-radius:16px; padding:16px; cursor:pointer;" onclick="window.viewChildDetail('${c.id}')">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <div>
                                 <div style="font-weight:600; font-size:16px;">${escapeHtml(c.name)}</div>
@@ -674,51 +1276,53 @@
                             <span class="grade-badge" style="background:${level.color};">${level.code}</span>
                         </div>
                         <div style="margin-top:10px; font-size:13px; color:#64748b;">
-                            <span>Avg: <strong>${avg(c).toFixed(1)}%</strong></span>
+                            <span>Avg: <strong>${avgStudent(c).toFixed(1)}%</strong></span>
                             <span style="margin-left:15px;">${c.isBoarding ? '🏠 Boarding' : '📖 Day'}</span>
-                            ${c.gradeX ? '<span class="grade-x-badge" style="margin-left:10px;">Archived</span>' : ''}
                         </div>
                     </div>
                 `;
             });
             if (parentChildren.length === 0) {
-                html += '<div style="padding:20px; color:#64748b; text-align:center; grid-column:1/-1;">No children linked to your account yet.</div>';
+                html +=
+                    '<div style="padding:20px; color:#64748b; text-align:center; grid-column:1/-1;">No children linked to your account yet.</div>';
             }
             html += '</div></div>';
             document.getElementById('dashboardChildrenCards').innerHTML = html;
-            
-            // Recent activity
+
             let activityHtml = '';
-            const recent = [...parentChildren].sort((a,b) => (b.lastUpdated || 0) - (a.lastUpdated || 0)).slice(0,5);
+            const recent = [...parentChildren].sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0)).slice(0, 5);
             if (recent.length === 0) {
                 activityHtml = '<p style="color:#64748b; padding:10px;">No recent activity.</p>';
             } else {
                 activityHtml = '<ul style="list-style:none; padding:0;">';
                 recent.forEach(c => {
                     const date = c.lastUpdated ? new Date(c.lastUpdated).toLocaleDateString() : 'N/A';
-                    activityHtml += `<li style="padding:8px 0; border-bottom:1px solid #eef2f5; display:flex; justify-content:space-between;">
-                        <span><strong>${escapeHtml(c.name)}</strong> updated</span>
-                        <span style="color:#64748b; font-size:12px;">${date}</span>
-                    </li>`;
+                    activityHtml += `
+                        <li style="padding:8px 0; border-bottom:1px solid #eef2f5; display:flex; justify-content:space-between;">
+                            <span><strong>${escapeHtml(c.name)}</strong> updated</span>
+                            <span style="color:#64748b; font-size:12px;">${date}</span>
+                        </li>
+                    `;
                 });
                 activityHtml += '</ul>';
             }
             document.getElementById('recentActivityContainer').innerHTML = activityHtml;
         }
-        
-        // ==================== CHILDREN ====================
+
+        // =====================================================================
+        //  CHILDREN LIST
+        // =====================================================================
         function loadParentChildren() {
             const container = document.getElementById('childrenListContainer');
             if (parentChildren.length === 0 && parentGradeXStudents.length === 0) {
-                container.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">No children linked to your account.</div>';
+                container.innerHTML =
+                    '<div style="text-align:center; padding:30px; color:#64748b;">No children linked to your account.</div>';
                 return;
             }
-            
+
             let html = '';
-            
-            // Active children
             parentChildren.forEach(c => {
-                const level = getPerformanceLevel(avg(c));
+                const level = getPerformanceLevel(avgStudent(c));
                 const teacher = findClassTeacher(c.class, c.stream);
                 html += `
                     <div style="background:#f8fafc; border-radius:16px; padding:16px; margin-bottom:12px; border-left:4px solid #166534;">
@@ -742,19 +1346,18 @@
                         </div>
                         <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid #eef2f5;">
                             <div><span style="color:#64748b; font-size:12px;">Class Teacher</span><br><strong>${teacher || 'Not Assigned'}</strong></div>
-                            <div><span style="color:#64748b; font-size:12px;">Average</span><br><strong>${avg(c).toFixed(1)}%</strong></div>
+                            <div><span style="color:#64748b; font-size:12px;">Average</span><br><strong>${avgStudent(c).toFixed(1)}%</strong></div>
                             <div><span style="color:#64748b; font-size:12px;">Parent Phone</span><br><strong>${c.parentPhone || 'N/A'}</strong></div>
                             <div><span style="color:#64748b; font-size:12px;">Boarding</span><br><strong>${c.isBoarding ? '✅ Yes' : '❌ No'}</strong></div>
                         </div>
                         <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-                            <button class="action-btn info" style="padding:4px 14px; font-size:12px;" onclick="window.viewChildDetail(${c.id})">View Full Profile</button>
-                            <button class="action-btn primary" style="padding:4px 14px; font-size:12px;" onclick="window.showChildMarks(${c.id})">View Marks</button>
+                            <button class="action-btn info" style="padding:4px 14px; font-size:12px;" onclick="window.viewChildDetail('${c.id}')">View Full Profile</button>
+                            <button class="action-btn primary" style="padding:4px 14px; font-size:12px;" onclick="window.showChildMarks('${c.id}')">View Marks</button>
                         </div>
                     </div>
                 `;
             });
-            
-            // Grade X children
+
             parentGradeXStudents.forEach(c => {
                 html += `
                     <div style="background:#f3f0ff; border-radius:16px; padding:16px; margin-bottom:12px; border-left:4px solid #7c3aed;">
@@ -770,33 +1373,29 @@
                             <div style="text-align:right;">
                                 <span class="grade-badge" style="background:#7c3aed; font-size:12px;">Grade X</span>
                                 <div style="font-size:13px; margin-top:4px;">
-                                    <span style="color:#64748b;">Final Avg: ${avg(c).toFixed(1)}%</span>
+                                    <span style="color:#64748b;">Final Avg: ${avgStudent(c).toFixed(1)}%</span>
                                 </div>
                             </div>
                         </div>
                         <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-                            <button class="action-btn purple" style="padding:4px 14px; font-size:12px;" onclick="window.viewGradeXReport(${c.id})">📄 View Final Report</button>
+                            <button class="action-btn purple" style="padding:4px 14px; font-size:12px;" onclick="window.viewGradeXReport('${c.id}')">📄 View Final Report</button>
                         </div>
                     </div>
                 `;
             });
-            
+
             container.innerHTML = html;
         }
-        
-        function findClassTeacher(grade, stream) {
-            const teachers = parentSchoolData.teachers || [];
-            const t = teachers.find(tch => tch.grade === grade && tch.stream === stream);
-            return t ? t.name : null;
-        }
-        
+
+        // =====================================================================
+        //  CHILD DETAIL MODAL
+        // =====================================================================
         window.viewChildDetail = function(childId) {
             const child = parentChildren.find(c => c.id === childId);
             if (!child) return;
-            
-            const level = getPerformanceLevel(avg(child));
+            const level = getPerformanceLevel(avgStudent(child));
             const teacher = findClassTeacher(child.class, child.stream);
-            
+
             document.getElementById('childDetailName').textContent = child.name;
             document.getElementById('childDetailContent').innerHTML = `
                 <div class="info-grid">
@@ -807,76 +1406,75 @@
                     <div class="info-item"><div class="label">Class Teacher</div><div class="value">${teacher || 'Not Assigned'}</div></div>
                     <div class="info-item"><div class="label">Boarding Status</div><div class="value"><span class="${child.isBoarding ? 'badge-boarding' : 'badge-day'}" style="padding:2px 12px; border-radius:20px; color:white; font-size:12px;">${child.isBoarding ? '🏠 Boarding' : '📖 Day Scholar'}</span></div></div>
                     <div class="info-item"><div class="label">Parent Phone</div><div class="value">${child.parentPhone || 'N/A'}</div></div>
-                    <div class="info-item"><div class="label">Average Score</div><div class="value">${avg(child).toFixed(1)}% <span class="grade-badge" style="background:${level.color};">${level.code}</span></div></div>
+                    <div class="info-item"><div class="label">Average Score</div><div class="value">${avgStudent(child).toFixed(1)}% <span class="grade-badge" style="background:${level.color};">${level.code}</span></div></div>
                     <div class="info-item"><div class="label">Overall Level</div><div class="value">${level.descriptor}</div></div>
                     <div class="info-item"><div class="label">Registration Date</div><div class="value">${child.regDate ? new Date(child.regDate).toLocaleDateString() : 'N/A'}</div></div>
                 </div>
                 <div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">
-                    <button class="action-btn primary" onclick="window.showChildMarks(${child.id}); window.closeModal('childDetailModal');">📊 View Marks</button>
-                    <button class="action-btn info" onclick="window.showChildFees(${child.id}); window.closeModal('childDetailModal');">💰 View Fees</button>
-                    <button class="action-btn warning" onclick="window.showChildAttendance(${child.id}); window.closeModal('childDetailModal');">📅 View Attendance</button>
+                    <button class="action-btn primary" onclick="window.showChildMarks('${child.id}'); window.closeModal('childDetailModal');">📊 View Marks</button>
+                    <button class="action-btn info" onclick="window.showChildFees('${child.id}'); window.closeModal('childDetailModal');">💰 View Fees</button>
+                    <button class="action-btn warning" onclick="window.showChildAttendance('${child.id}'); window.closeModal('childDetailModal');">📅 View Attendance</button>
                 </div>
             `;
             document.getElementById('childDetailModal').style.display = 'flex';
         };
-        
+
         window.showChildMarks = function(childId) {
             const sel = document.getElementById('marksChildSelector');
             sel.value = childId;
             loadParentMarks();
             showSection('marks');
         };
-        
         window.showChildFees = function(childId) {
             const sel = document.getElementById('feesChildSelector');
             sel.value = childId;
             loadParentFees();
             showSection('fees');
         };
-        
         window.showChildAttendance = function(childId) {
             const sel = document.getElementById('attendanceChildSelector');
             sel.value = childId;
             loadParentAttendance();
             showSection('attendance');
         };
-        
-        // ==================== MARKS & REPORTS ====================
+
+        // =====================================================================
+        //  MARKS  –  reads from schools/{schoolId}/markSheets
+        // =====================================================================
         window.loadParentMarks = function() {
             const sel = document.getElementById('marksChildSelector');
-            const childId = parseInt(sel.value);
+            const childId = sel.value;
             if (!childId) {
-                document.getElementById('marksContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
+                document.getElementById('marksContainer').innerHTML =
+                    '<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
                 return;
             }
-            
-            // Check if Grade X
+
             const isGradeX = sel.options[sel.selectedIndex]?.dataset?.gradex === 'true';
-            const child = isGradeX ? 
+            const child = isGradeX ?
                 parentGradeXStudents.find(c => c.id === childId) :
                 parentChildren.find(c => c.id === childId);
-            
+
             if (!child) {
-                document.getElementById('marksContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
+                document.getElementById('marksContainer').innerHTML =
+                    '<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
                 return;
             }
-            
-            // Show/hide Grade X report card
+
             document.getElementById('gradeXReportCard').style.display = isGradeX ? 'block' : 'none';
             if (isGradeX) {
                 renderGradeXReport(child);
                 document.getElementById('marksContainer').innerHTML = `
                     <div style="padding:15px; background:#f3f0ff; border-radius:12px; margin-bottom:15px;">
                         <p><strong>${escapeHtml(child.name)}</strong> - Grade X (Archived)</p>
-                        <p style="color:#64748b; font-size:13px;">Final Average: <strong>${avg(child).toFixed(1)}%</strong></p>
-                        <p style="color:#64748b; font-size:13px;">Final Level: <span class="grade-badge" style="background:${getPerformanceLevel(avg(child)).color};">${getPerformanceLevel(avg(child)).code}</span></p>
+                        <p style="color:#64748b; font-size:13px;">Final Average: <strong>${avgStudent(child).toFixed(1)}%</strong></p>
+                        <p style="color:#64748b; font-size:13px;">Final Level: <span class="grade-badge" style="background:${getPerformanceLevel(avgStudent(child)).color};">${getPerformanceLevel(avgStudent(child)).code}</span></p>
                     </div>
                     <p style="color:#64748b; font-size:13px;">Scroll down to view the full report card.</p>
                 `;
                 return;
             }
-            
-            // Active child marks
+
             const subs = getSubjects(child.class);
             let html = `
                 <div style="padding:15px; background:#f0fdf4; border-radius:12px; margin-bottom:15px;">
@@ -900,7 +1498,7 @@
                     <td>${level.points}</td>
                 </tr>`;
             });
-            const avgScore = avg(child);
+            const avgScore = avgStudent(child);
             const overall = getPerformanceLevel(avgScore);
             html += `
                 </tbody></table></div>
@@ -913,7 +1511,7 @@
             document.getElementById('marksContainer').innerHTML = html;
             document.getElementById('gradeXReportCard').style.display = 'none';
         };
-        
+
         function renderGradeXReport(child) {
             const container = document.getElementById('gradeXReportContainer');
             const subs = getSubjects(child.class);
@@ -936,7 +1534,7 @@
                     <td><span class="grade-badge" style="background:${level.color};">${level.code}</span></td>
                 </tr>`;
             });
-            const avgScore = avg(child);
+            const avgScore = avgStudent(child);
             const overall = getPerformanceLevel(avgScore);
             html += `
                 </tbody></table></div>
@@ -948,18 +1546,19 @@
             `;
             container.innerHTML = html;
         }
-        
+
         window.printGradeXReport = function() {
             const content = document.getElementById('gradeXReportContainer');
             const win = window.open('', '_blank');
             win.document.write(`
                 <html><head><title>Grade X Report</title>
-                <style>body { font-family: 'Segoe UI', sans-serif; padding: 40px; } 
-                table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-                th { background: #1a3a1a; color: white; padding: 10px; text-align: left; }
-                td { padding: 8px; border-bottom: 1px solid #ddd; }
-                .badge { display: inline-block; padding: 2px 12px; border-radius: 20px; color: white; font-weight: bold; font-size: 12px; }
-                .summary { background: #f3f0ff; padding: 15px; border-radius: 12px; margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; }
+                <style>
+                    body { font-family: 'Segoe UI', sans-serif; padding: 40px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                    th { background: #1a3a1a; color: white; padding: 10px; text-align: left; }
+                    td { padding: 8px; border-bottom: 1px solid #ddd; }
+                    .badge { display: inline-block; padding: 2px 12px; border-radius: 20px; color: white; font-weight: bold; font-size: 12px; }
+                    .summary { background: #f3f0ff; padding: 15px; border-radius: 12px; margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; }
 </style></head><body>
     <h2 style="color:#1a3a1a;">Grade X Final Report</h2>
     ${content.innerHTML}
@@ -971,7 +1570,7 @@ setTimeout(() => win.print(), 500);
 
 window.exportParentMarks = function() {
 const sel = document.getElementById('marksChildSelector');
-const childId = parseInt(sel.value);
+const childId = sel.value;
 if (!childId) { showToast('Select a child first.', true); return; }
 const child = parentChildren.find(c => c.id === childId);
 if (!child) { showToast('Child not found.', true); return; }
@@ -981,7 +1580,8 @@ const data = subs.map(sub => ({
 'Score': getMark(child, sub),
 'Level': getPerformanceLevel(getMark(child, sub)).code
 }));
-data.push({ 'Subject': 'AVERAGE', 'Score': avg(child).toFixed(1) + '%', 'Level': getPerformanceLevel(avg(child)).code });
+data.push({ 'Subject': 'AVERAGE', 'Score': avgStudent(child).toFixed(1) + '%', 'Level': getPerformanceLevel(avgStudent(
+        child)).code });
 const ws = XLSX.utils.json_to_sheet(data);
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, ws, 'Marks');
@@ -989,26 +1589,29 @@ XLSX.writeFile(wb, `Marks_${child.name}_${child.class}.xlsx`);
 showToast('✅ Exported!', false);
 };
 
-// ==================== ATTENDANCE ====================
+// =====================================================================
+//  ATTENDANCE  –  reads from schools/{schoolId}/attendance
+// =====================================================================
 window.loadParentAttendance = async function() {
 const sel = document.getElementById('attendanceChildSelector');
-const childId = parseInt(sel.value);
+const childId = sel.value;
 if (!childId) {
-document.getElementById('attendanceContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
+document.getElementById('attendanceContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
 return;
 }
 const child = parentChildren.find(c => c.id === childId);
 if (!child) {
-document.getElementById('attendanceContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
+document.getElementById('attendanceContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
 return;
 }
 
 try {
 const schoolId = parentSchoolData.id;
-const snapshot = await db.collection('attendance')
-.where('schoolId', '==', schoolId)
-.where('grade', '==', child.class)
-.where('stream', '==', child.stream)
+const snapshot = await db.collection('schools').doc(schoolId)
+.collection('attendance')
+.where('studentId', '==', childId)
 .orderBy('date', 'desc')
 .limit(30)
 .get();
@@ -1028,15 +1631,13 @@ return;
 const records = [];
 snapshot.forEach(doc => {
 const data = doc.data();
-const att = data.attendance || {};
-const present = att[child.id] !== undefined ? att[child.id] : false;
+const present = data.present === true;
 records.push({ date: data.date, present });
 });
 
-// Show summary stats
 const totalDays = records.length;
 const presentDays = records.filter(r => r.present).length;
-const rate = totalDays ? (presentDays/totalDays*100).toFixed(1) : 0;
+const rate = totalDays ? (presentDays / totalDays * 100).toFixed(1) : 0;
 
 html += `
 <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:15px; padding:15px; background:#f8fafc; border-radius:12px;">
@@ -1050,7 +1651,7 @@ html += `
 
 records.forEach(r => {
 const date = new Date(r.date);
-const dateStr = date.toLocaleDateString('en-KE', { day:'2-digit', month:'short' });
+const dateStr = date.toLocaleDateString('en-KE', { day: '2-digit', month: 'short' });
 html += `<div class="day ${r.present ? 'present' : 'absent'}">
     <span class="date">${dateStr}</span>
     ${r.present ? '✅ Present' : '❌ Absent'}
@@ -1066,24 +1667,44 @@ document.getElementById('attendanceContainer').innerHTML = '<div style="color:#d
 }
 };
 
-// ==================== FEES ====================
-window.loadParentFees = function() {
+// =====================================================================
+//  FEES  –  reads from schools/{schoolId}/fees/{childId}
+// =====================================================================
+window.loadParentFees = async function() {
 const sel = document.getElementById('feesChildSelector');
-const childId = parseInt(sel.value);
+const childId = sel.value;
 if (!childId) {
-document.getElementById('feesContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
+document.getElementById('feesContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
 return;
 }
 const child = parentChildren.find(c => c.id === childId);
 if (!child) {
-document.getElementById('feesContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
+document.getElementById('feesContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
 return;
 }
 
-const totalFee = child.feeTotal || 0;
-const paid = child.feePaid || 0;
-const outstanding = totalFee - paid;
-const status = outstanding <= 0 ? 'Paid' : outstanding < totalFee * 0.5 ? 'Partial' : 'Unpaid';
+try {
+const schoolId = parentSchoolData.id;
+const feeDoc = await db.collection('schools').doc(schoolId)
+.collection('fees').doc(childId).get();
+
+let totalFee = 0,
+paid = 0,
+outstanding = 0;
+let payments = [];
+let status = 'Unpaid';
+
+if (feeDoc.exists) {
+const data = feeDoc.data();
+totalFee = data.totalFee || 0;
+paid = data.paid || 0;
+outstanding = totalFee - paid;
+payments = data.payments || [];
+status = outstanding <= 0 ? 'Paid' : outstanding < totalFee * 0.5 ? 'Partial' : 'Unpaid';
+}
+
 const statusClass = status === 'Paid' ? 'badge-paid' : status === 'Partial' ? 'badge-partial' : 'badge-unpaid';
 
 let html = `
@@ -1098,8 +1719,6 @@ let html = `
 </div>
 `;
 
-// Payment history
-const payments = child.payments || [];
 if (payments.length > 0) {
 html += `<h4 style="margin:15px 0 10px 0;">Payment History</h4>
 <div class="table-wrapper"><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Notes</th></tr></thead><tbody>`;
@@ -1117,26 +1736,35 @@ html += `<p style="color:#64748b; margin-top:10px;">No payment records found.</p
 }
 
 document.getElementById('feesContainer').innerHTML = html;
+
+} catch(e) {
+console.error("Load fees error:", e);
+document.getElementById('feesContainer').innerHTML = '<div style="color:#dc2626;">Error loading fees.</div>';
+}
 };
 
-// ==================== HOMEWORK ====================
+// =====================================================================
+//  HOMEWORK  –  reads from schools/{schoolId}/assignments
+// =====================================================================
 window.loadParentHomework = async function() {
 const sel = document.getElementById('homeworkChildSelector');
-const childId = parseInt(sel.value);
+const childId = sel.value;
 if (!childId) {
-document.getElementById('homeworkContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
+document.getElementById('homeworkContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#64748b;">Please select a child.</div>';
 return;
 }
 const child = parentChildren.find(c => c.id === childId);
 if (!child) {
-document.getElementById('homeworkContainer').innerHTML = '<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
+document.getElementById('homeworkContainer').innerHTML =
+'<div style="text-align:center; padding:30px; color:#dc2626;">Child not found.</div>';
 return;
 }
 
 try {
 const schoolId = parentSchoolData.id;
-const snapshot = await db.collection('assignments')
-.where('schoolId', '==', schoolId)
+const snapshot = await db.collection('schools').doc(schoolId)
+.collection('assignments')
 .where('grade', '==', child.class)
 .where('stream', '==', child.stream)
 .orderBy('createdAt', 'desc')
@@ -1175,11 +1803,13 @@ document.getElementById('homeworkContainer').innerHTML = '<div style="color:#dc2
 }
 };
 
-// ==================== MESSAGES ====================
+// =====================================================================
+//  MESSAGES  –  stored under schools/{schoolId}/messages/{threadId}
+// =====================================================================
 window.loadParentMessages = function() {
 const select = document.getElementById('msgTeacherSelect');
-const teachers = parentSchoolData.teachers || [];
-const myTeachers = teachers.filter(t => 
+const teachers = parentSchoolData?.teachers || [];
+const myTeachers = teachers.filter(t =>
 parentChildren.some(c => c.class === t.grade && c.stream === t.stream)
 );
 select.innerHTML = '<option value="">Select a teacher...</option>';
@@ -1194,7 +1824,7 @@ const teacherId = select.value;
 if (teacherId) {
 loadParentMessageThread(teacherId);
 } else {
-document.getElementById('messageThreadContainer').innerHTML = 
+document.getElementById('messageThreadContainer').innerHTML =
 '<div style="text-align:center; padding:20px; color:#64748b;">Select a teacher to view conversation.</div>';
 }
 };
@@ -1205,9 +1835,10 @@ container.innerHTML = '<div style="text-align:center; padding:20px; color:#64748
 
 try {
 const schoolId = parentSchoolData.id;
-const parentId = currentParent.id;
+const parentId = currentParent.id || currentUser.uid;
 const threadId = [schoolId, parentId, teacherId].sort().join('_');
-const doc = await db.collection('messages').doc(threadId).get();
+const doc = await db.collection('schools').doc(schoolId)
+.collection('messages').doc(threadId).get();
 
 let messages = [];
 if (doc.exists) {
@@ -1215,7 +1846,8 @@ messages = doc.data().messages || [];
 }
 
 if (messages.length === 0) {
-container.innerHTML = '<div style="text-align:center; padding:20px; color:#64748b;">No messages yet. Send a message below.</div>';
+container.innerHTML =
+'<div style="text-align:center; padding:20px; color:#64748b;">No messages yet. Send a message below.</div>';
 return;
 }
 
@@ -1247,9 +1879,10 @@ return;
 
 try {
 const schoolId = parentSchoolData.id;
-const parentId = currentParent.id;
+const parentId = currentParent.id || currentUser.uid;
 const threadId = [schoolId, parentId, teacherId].sort().join('_');
-const docRef = db.collection('messages').doc(threadId);
+const docRef = db.collection('schools').doc(schoolId)
+.collection('messages').doc(threadId);
 const doc = await docRef.get();
 
 let messages = [];
@@ -1258,7 +1891,7 @@ messages = doc.data().messages || [];
 }
 messages.push({
 sender: 'parent',
-senderName: currentParent.name,
+senderName: currentParent.name || 'Parent',
 text: text,
 timestamp: Date.now()
 });
@@ -1268,7 +1901,7 @@ messages,
 schoolId,
 parentId,
 teacherId,
-updatedAt: Date.now()
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
 }, { merge: true });
 
 document.getElementById('parentMessageText').value = '';
@@ -1281,7 +1914,9 @@ showToast('❌ Error sending message.', true);
 }
 };
 
-// ==================== GRADE X REPORT VIEW ====================
+// =====================================================================
+//  GRADE X REPORT VIEW (Modal)
+// =====================================================================
 window.viewGradeXReport = function(childId) {
 const child = parentGradeXStudents.find(c => c.id === childId);
 if (!child) return;
@@ -1306,7 +1941,7 @@ html += `<tr>
     <td><span class="grade-badge" style="background:${level.color};">${level.code}</span></td>
 </tr>`;
 });
-const avgScore = avg(child);
+const avgScore = avgStudent(child);
 const overall = getPerformanceLevel(avgScore);
 html += `
 </tbody></table></div>
@@ -1316,32 +1951,33 @@ html += `
 </div>
 <button class="action-btn purple" onclick="window.printGradeXReport()" style="margin-top:10px;">🖨️ Print Report</button>
 `;
-
 document.getElementById('gradeXReportModalContent').innerHTML = html;
 document.getElementById('gradeXReportModal').style.display = 'flex';
 };
 
-// ==================== AUTO AUTH CHECK ====================
+// =====================================================================
+//  AUTO-AUTH RESTORE
+// =====================================================================
 auth.onAuthStateChanged(async (user) => {
 if (user && !currentParent) {
 const moeCode = document.getElementById('parentMoeCode')?.value?.trim()?.toUpperCase();
 if (moeCode) {
 try {
-const parentDoc = await db.collection('parents')
-.where('auth_uid', '==', user.uid)
-.where('moeCode', '==', moeCode)
-.get();
-if (!parentDoc.empty) {
-currentUser = user;
-const doc = parentDoc.docs[0];
-currentParent = { id: doc.id, ...doc.data() };
-
-const schoolDoc = await db.collection('schools')
+const schoolSnapshot = await db.collection('schools')
 .where('settings.moeCode', '==', moeCode)
+.limit(1)
 .get();
-if (!schoolDoc.empty) {
-parentSchoolData = { id: schoolDoc.docs[0].id, ...schoolDoc.docs[0].data() };
+if (!schoolSnapshot.empty) {
+const schoolId = schoolSnapshot.docs[0].id;
+parentSchoolData = { id: schoolId, ...schoolSnapshot.docs[0].data() };
+
+const parentRef = db.collection('schools').doc(schoolId).collection('parents').doc(user.uid);
+const parentSnap = await parentRef.get();
+if (parentSnap.exists) {
+currentUser = user;
+currentParent = { id: user.uid, ...parentSnap.data() };
 await loadParentData();
+
 document.getElementById('authSection').style.display = 'none';
 document.getElementById('mainApp').style.display = 'block';
 document.getElementById('topParentName').textContent = currentParent.name || 'Parent';
@@ -1349,6 +1985,7 @@ document.getElementById('topParentSchool').textContent = parentSchoolData.settin
 document.getElementById('topChildrenCount').textContent = `${parentChildren.length} Children`;
 document.getElementById('sidebarParentName').textContent = currentParent.name || 'Parent';
 document.getElementById('sidebarMoeCode').textContent = `MOE: ${moeCode}`;
+
 loadParentDashboard();
 loadParentChildren();
 populateChildSelectors();
@@ -1364,7 +2001,7 @@ loadParentMessages();
 }
 });
 
-console.log('✅ EduNexa Parent Portal loaded successfully.');
+console.log('✅ EduNexa Parent Portal loaded successfully (surgical fix applied).');
 </script>
 </body>
 </html>
