@@ -1,358 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EduNexa Pro – Parent Portal</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js">
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
-    </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
-    </script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
-    </script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js">
-    </script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js">
-    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-        }
-        body {
-            background: #f0f2f5;
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .login-container {
-            max-width: 420px;
-            margin: 60px auto;
-            background: white;
-            border-radius: 32px;
-            padding: 35px;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-        }
-        .login-container .logo {
-            background: #0a2f2a;
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 15px;
-            font-size: 32px;
-            color: #ffcd3c;
-        }
-        .login-container h2 {
-            color: #0a2f2a;
-        }
-        .login-container h2 span {
-            color: #f59e0b;
-        }
-        .login-container p {
-            color: #64748b;
-            margin-bottom: 20px;
-        }
-        .login-form input {
-            width: 100%;
-            padding: 12px 16px;
-            margin: 8px 0;
-            border-radius: 12px;
-            border: 1px solid #ddd;
-            font-size: 14px;
-        }
-        .login-form button {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 40px;
-            font-weight: 600;
-            font-size: 16px;
-            cursor: pointer;
-            background: #166534;
-            color: white;
-            margin-top: 10px;
-        }
-        .login-form button:hover {
-            background: #0f4a26;
-        }
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #1e293b;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 40px;
-            z-index: 3000;
-            animation: fadeOut 3s ease;
-            font-size: 13px;
-            max-width: 90%;
-            text-align: center;
-        }
-        @keyframes fadeOut {
-            0% {
-                opacity: 1;
-            }
-            70% {
-                opacity: 1;
-            }
-            100% {
-                opacity: 0;
-                visibility: hidden;
-            }
-        }
-        .top-bar {
-            background: white;
-            border-radius: 20px;
-            padding: 15px 20px;
-            margin-bottom: 20px;
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            align-items: center;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        .top-bar h3 {
-            color: #0a2f2a;
-        }
-        .top-bar .user-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        .top-bar .user-info .role-badge {
-            background: #e8f5e9;
-            padding: 4px 14px;
-            border-radius: 20px;
-            color: #166534;
-            font-weight: 600;
-            font-size: 12px;
-        }
-        .top-bar .logout-btn {
-            background: #dc2626;
-            color: white;
-            border: none;
-            padding: 6px 16px;
-            border-radius: 30px;
-            cursor: pointer;
-            font-weight: 500;
-            font-size: 12px;
-        }
-        .top-bar .logout-btn:hover {
-            background: #b91c1c;
-        }
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-        }
-        .card {
-            background: white;
-            border-radius: 24px;
-            padding: 20px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        .card h4 {
-            color: #0a2f2a;
-            border-bottom: 1px solid #eef2f5;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-        }
-        .card .stat {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #f8fafc;
-        }
-        .card .stat .label {
-            color: #64748b;
-        }
-        .card .stat .value {
-            font-weight: 600;
-            color: #0a2f2a;
-        }
-        .child-card {
-            background: #f8fafc;
-            border-radius: 16px;
-            padding: 12px 16px;
-            margin-bottom: 10px;
-            border-left: 4px solid #166534;
-        }
-        .child-card h5 {
-            font-size: 16px;
-            color: #0a2f2a;
-        }
-        .child-card .meta {
-            font-size: 13px;
-            color: #64748b;
-        }
-        .child-card .marks-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 6px;
-        }
-        .child-card .marks-row .subject {
-            background: white;
-            padding: 2px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-        }
-        .fee-summary {
-            background: #fef9e3;
-            border-radius: 12px;
-            padding: 12px;
-            margin-top: 10px;
-        }
-        .fee-summary .fee-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 14px;
-            padding: 4px 0;
-        }
-        .fee-summary .fee-row .amount {
-            font-weight: 600;
-            color: #166534;
-        }
-        .attendance-badge {
-            display: inline-block;
-            padding: 2px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-        .attendance-badge.present {
-            background: #dcfce7;
-            color: #166534;
-        }
-        .attendance-badge.absent {
-            background: #fee2e2;
-            color: #dc2626;
-        }
-        .attendance-badge.excused {
-            background: #fef9e3;
-            color: #92400e;
-        }
-        .hidden {
-            display: none !important;
-        }
-        .loading {
-            text-align: center;
-            padding: 30px;
-            color: #64748b;
-            font-size: 16px;
-        }
-        .loading i {
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-        @media (max-width: 768px) {
-            .container {
-                padding: 10px;
-            }
-            .top-bar {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 10px;
-            }
-            .top-bar .user-info {
-                justify-content: space-between;
-            }
-        }
+        /* (Same styles as previous) */
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+        body { background:#f0f2f5; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .login-container { max-width:420px; margin:60px auto; background:white; border-radius:32px; padding:35px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.1); }
+        .login-container .logo { background:#0a2f2a; width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 15px; font-size:32px; color:#ffcd3c; }
+        .login-container h2 { color:#0a2f2a; } .login-container h2 span { color:#f59e0b; }
+        .login-container p { color:#64748b; margin-bottom:20px; }
+        .login-form input { width:100%; padding:12px 16px; margin:8px 0; border-radius:12px; border:1px solid #ddd; font-size:14px; }
+        .login-form button { width:100%; padding:12px; border:none; border-radius:40px; font-weight:600; font-size:16px; cursor:pointer; background:#166534; color:white; margin-top:10px; }
+        .login-form button:hover { background:#0f4a26; }
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:white; padding:10px 20px; border-radius:40px; z-index:3000; animation:fadeOut 3s ease; font-size:13px; max-width:90%; }
+        @keyframes fadeOut { 0%{opacity:1} 70%{opacity:1} 100%{opacity:0;visibility:hidden} }
+        .top-bar { background:white; border-radius:20px; padding:15px 20px; margin-bottom:20px; display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+        .top-bar h3 { color:#0a2f2a; }
+        .top-bar .user-info { display:flex; align-items:center; gap:15px; }
+        .top-bar .user-info .role-badge { background:#e8f5e9; padding:4px 14px; border-radius:20px; color:#166534; font-weight:600; font-size:12px; }
+        .top-bar .logout-btn { background:#dc2626; color:white; border:none; padding:6px 16px; border-radius:30px; cursor:pointer; font-weight:500; font-size:12px; }
+        .top-bar .logout-btn:hover { background:#b91c1c; }
+        .dashboard-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; }
+        .card { background:white; border-radius:24px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+        .card h4 { color:#0a2f2a; border-bottom:1px solid #eef2f5; padding-bottom:10px; margin-bottom:15px; }
+        .card .stat { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f8fafc; }
+        .card .stat .label { color:#64748b; }
+        .card .stat .value { font-weight:600; color:#0a2f2a; }
+        .child-card { background:#f8fafc; border-radius:16px; padding:12px 16px; margin-bottom:10px; border-left:4px solid #166534; cursor:pointer; }
+        .child-card h5 { font-size:16px; color:#0a2f2a; }
+        .child-card .meta { font-size:13px; color:#64748b; }
+        .fee-summary { background:#fef9e3; border-radius:12px; padding:12px; margin-top:10px; }
+        .fee-summary .fee-row { display:flex; justify-content:space-between; font-size:14px; padding:4px 0; }
+        .fee-summary .fee-row .amount { font-weight:600; color:#166534; }
+        .hidden { display:none !important; }
+        .loading { text-align:center; padding:30px; color:#64748b; font-size:16px; }
+        .loading i { animation:spin 1s linear infinite; }
+        @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        @media (max-width:768px) { .container{padding:10px} .top-bar{flex-direction:column;align-items:stretch;gap:10px} .top-bar .user-info{justify-content:space-between} }
     </style>
 </head>
 <body>
-
-    <!-- ===== LOGIN SECTION ===== -->
     <div id="authSection" class="container">
         <div class="login-container">
             <div class="logo"><i class="fas fa-user-friends"></i></div>
             <h2>EduNexa <span>Pro</span></h2>
             <p>Parent Portal</p>
-            <form id="loginForm" class="login-form" onsubmit="return false;">
-                <input type="email" id="loginEmail" placeholder="Email Address" required />
-                <input type="password" id="loginPassword" placeholder="Password" required />
-                <input type="text" id="loginMoeCode" placeholder="School MOE Code" required />
+            <form class="login-form" onsubmit="return false;">
+                <input type="email" id="loginEmail" placeholder="Email Address" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <input type="text" id="loginMoeCode" placeholder="School MOE Code" required>
                 <button type="button" onclick="doLogin()">Login</button>
             </form>
-            <div style="margin-top: 12px; font-size: 13px; color: #64748b;">
-                <i class="fas fa-info-circle"></i> Use the MOE code provided by your school.
-            </div>
+            <div style="margin-top:12px; font-size:13px; color:#64748b;"><i class="fas fa-info-circle"></i> Use MOE code from school.</div>
         </div>
     </div>
 
-    <!-- ===== MAIN APP ===== -->
     <div id="mainApp" class="container hidden">
-        <!-- Top Bar -->
         <div class="top-bar">
             <h3>📚 <span id="schoolName">EduNexa Pro</span></h3>
             <div class="user-info">
                 <span id="parentName" style="font-weight:600;"></span>
                 <span class="role-badge">👪 Parent</span>
-                <span style="font-size:12px; color:#64748b;" id="moeDisplay"></span>
+                <span style="font-size:12px;color:#64748b;" id="moeDisplay"></span>
                 <button class="logout-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
             </div>
         </div>
-
-        <!-- Dashboard -->
         <div id="dashboard">
             <div class="dashboard-grid">
-                <!-- Children List -->
-                <div class="card">
-                    <h4>👩‍🎓 My Children</h4>
-                    <div id="childrenList">
-                        <div class="loading"><i class="fas fa-spinner fa-pulse"></i> Loading...</div>
-                    </div>
-                </div>
-
-                <!-- Fee Summary -->
-                <div class="card">
-                    <h4>💰 Fee Summary</h4>
-                    <div id="feeSummary">
-                        <div class="loading"><i class="fas fa-spinner fa-pulse"></i> Loading...</div>
-                    </div>
-                </div>
-
-                <!-- Messages / Chat (placeholder) -->
-                <div class="card">
-                    <h4>💬 Messages</h4>
-                    <div id="messageContainer">
-                        <p style="color:#94a3b8; font-size:14px;">Chat with teachers coming soon.</p>
-                    </div>
-                </div>
+                <div class="card"><h4>👩‍🎓 My Children</h4><div id="childrenList"><div class="loading"><i class="fas fa-spinner fa-pulse"></i> Loading...</div></div></div>
+                <div class="card"><h4>💰 Fee Summary</h4><div id="feeSummary"><div class="loading"><i class="fas fa-spinner fa-pulse"></i> Loading...</div></div></div>
+                <div class="card"><h4>💬 Messages</h4><div id="messageContainer"><p style="color:#94a3b8;">Chat with teachers coming soon.</p></div></div>
             </div>
-
-            <!-- Detailed Child View (click to expand) -->
             <div id="childDetail" class="card hidden" style="margin-top:20px;">
                 <h4 id="detailChildName"></h4>
                 <div id="detailContent"></div>
+                <button class="logout-btn" style="margin-top:10px; background:#0284c7;" onclick="document.getElementById('childDetail').classList.add('hidden')">Close</button>
             </div>
         </div>
     </div>
 
     <script>
-        // ==================== FIREBASE CONFIG ====================
         const firebaseConfig = {
             apiKey: "AIzaSyDrl4NXoDMygB8JBvffWex6owEf2y8_bjI",
             authDomain: "edunexa-cf19f.firebaseapp.com",
@@ -361,294 +96,157 @@
             messagingSenderId: "298034513849",
             appId: "1:298034513849:web:8a17d29307dd1a86ed1868"
         };
+        let auth, db, currentUser, parentData, students=[], settings={}, attendanceRecords=[], feeStructures=[], payments=[];
+        let unsubscribeSchool = null;
 
-        let auth, db;
-        let currentUser = null;
-        let parentData = null;
-        let students = [];
-        let settings = {};
-        let attendanceRecords = [];
-        let feeStructures = [];
-        let payments = [];
+        try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); auth=firebase.auth(); db=firebase.firestore(); } catch(e){console.error(e);}
 
-        // ==================== INIT ====================
-        try {
-            if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-            auth = firebase.auth();
-            db = firebase.firestore();
-        } catch (e) { console.error(e); }
-
-        // ==================== HELPERS ====================
         function showToast(msg, isErr) {
-            let t = document.createElement("div");
-            t.className = "toast";
-            t.style.background = isErr ? "#dc2626" : "#166534";
-            t.innerHTML = msg;
-            document.body.appendChild(t);
-            setTimeout(() => { if (t.parentNode) t.remove(); }, 3000);
+            let t=document.createElement("div"); t.className="toast"; t.style.background=isErr?"#dc2626":"#166534"; t.innerHTML=msg; document.body.appendChild(t); setTimeout(()=>{if(t.parentNode)t.remove();},3000);
         }
 
         function getSubjects(grade) {
-            const map = {
-                "PP1": ["Language Activities", "Mathematical Activities", "Environmental Activities",
-                    "Psychomotor Activities", "Religious Education"
-                ],
-                "PP2": ["Language Activities", "Mathematical Activities", "Environmental Activities",
-                    "Psychomotor Activities", "Religious Education"
-                ],
-                "Grade 1": ["English", "Kiswahili", "Mathematics", "Environmental Activities", "Creative Arts",
-                    "Religious Education"
-                ],
-                "Grade 2": ["English", "Kiswahili", "Mathematics", "Environmental Activities", "Creative Arts",
-                    "Religious Education"
-                ],
-                "Grade 3": ["English", "Kiswahili", "Mathematics", "Environmental Activities", "Creative Arts",
-                    "Religious Education"
-                ],
-                "Grade 4": ["English", "Kiswahili", "Mathematics", "Agriculture and Nutrition", "Science and Technology",
-                    "Social Studies", "Religious Education", "Creative Arts"
-                ],
-                "Grade 5": ["English", "Kiswahili", "Mathematics", "Agriculture and Nutrition", "Science and Technology",
-                    "Social Studies", "Religious Education", "Creative Arts"
-                ],
-                "Grade 6": ["English", "Kiswahili", "Mathematics", "Agriculture and Nutrition", "Science and Technology",
-                    "Social Studies", "Religious Education", "Creative Arts"
-                ],
-                "Grade 7": ["English", "Kiswahili", "Mathematics", "Integrated Science", "Pre-Technical Studies",
-                    "Agriculture and Nutrition", "Religious Education", "Social Studies", "Creative Arts"
-                ],
-                "Grade 8": ["English", "Kiswahili", "Mathematics", "Integrated Science", "Pre-Technical Studies",
-                    "Agriculture and Nutrition", "Religious Education", "Social Studies", "Creative Arts"
-                ],
-                "Grade 9": ["English", "Kiswahili", "Mathematics", "Integrated Science", "Pre-Technical Studies",
-                    "Agriculture and Nutrition", "Religious Education", "Social Studies", "Creative Arts"
-                ]
-            };
-            return map[grade] || [];
+            const map={
+                "PP1":["Language Activities","Mathematical Activities","Environmental Activities","Psychomotor Activities","Religious Education"],
+                "PP2":["Language Activities","Mathematical Activities","Environmental Activities","Psychomotor Activities","Religious Education"],
+                "Grade 1":["English","Kiswahili","Mathematics","Environmental Activities","Creative Arts","Religious Education"],
+                "Grade 2":["English","Kiswahili","Mathematics","Environmental Activities","Creative Arts","Religious Education"],
+                "Grade 3":["English","Kiswahili","Mathematics","Environmental Activities","Creative Arts","Religious Education"],
+                "Grade 4":["English","Kiswahili","Mathematics","Agriculture and Nutrition","Science and Technology","Social Studies","Religious Education","Creative Arts"],
+                "Grade 5":["English","Kiswahili","Mathematics","Agriculture and Nutrition","Science and Technology","Social Studies","Religious Education","Creative Arts"],
+                "Grade 6":["English","Kiswahili","Mathematics","Agriculture and Nutrition","Science and Technology","Social Studies","Religious Education","Creative Arts"],
+                "Grade 7":["English","Kiswahili","Mathematics","Integrated Science","Pre-Technical Studies","Agriculture and Nutrition","Religious Education","Social Studies","Creative Arts"],
+                "Grade 8":["English","Kiswahili","Mathematics","Integrated Science","Pre-Technical Studies","Agriculture and Nutrition","Religious Education","Social Studies","Creative Arts"],
+                "Grade 9":["English","Kiswahili","Mathematics","Integrated Science","Pre-Technical Studies","Agriculture and Nutrition","Religious Education","Social Studies","Creative Arts"]
+            }; return map[grade]||[];
         }
 
-        function avg(student) {
-            if (!student.marks) return 0;
-            let vals = Object.values(student.marks);
-            if (vals.length === 0) return 0;
-            return vals.reduce((a, b) => a + b, 0) / vals.length;
-        }
-
-        function getMark(student, subject) {
-            if (!student.marks) return 0;
-            let key = subject.toLowerCase().replace(/[^a-z]/g, '');
-            return student.marks[key] || 0;
-        }
-
+        function avg(s) { if(!s.marks) return 0; let vals=Object.values(s.marks); if(vals.length===0) return 0; return vals.reduce((a,b)=>a+b,0)/vals.length; }
+        function getMark(s, sub) { if(!s.marks) return 0; let key=sub.toLowerCase().replace(/[^a-z]/g,''); return s.marks[key]||0; }
         function getPerformanceLevel(score) {
-            const levels = {
-                "EE1": { min: 90, max: 100, color: "#0d9488", code: "EE1" },
-                "EE2": { min: 75, max: 89, color: "#14b8a6", code: "EE2" },
-                "ME1": { min: 58, max: 74, color: "#3b82f6", code: "ME1" },
-                "ME2": { min: 41, max: 57, color: "#60a5fa", code: "ME2" },
-                "AE1": { min: 31, max: 40, color: "#f59e0b", code: "AE1" },
-                "AE2": { min: 21, max: 30, color: "#fbbf24", code: "AE2" },
-                "BE1": { min: 11, max: 20, color: "#ef4444", code: "BE1" },
-                "BE2": { min: 0, max: 10, color: "#dc2626", code: "BE2" }
-            };
-            for (let [code, data] of Object.entries(levels)) {
-                if (score >= data.min && score <= data.max) return data;
-            }
-            return { code: "BE2", color: "#dc2626" };
+            const levels={ "EE1":{min:90,max:100,color:"#0d9488"}, "EE2":{min:75,max:89,color:"#14b8a6"}, "ME1":{min:58,max:74,color:"#3b82f6"}, "ME2":{min:41,max:57,color:"#60a5fa"}, "AE1":{min:31,max:40,color:"#f59e0b"}, "AE2":{min:21,max:30,color:"#fbbf24"}, "BE1":{min:11,max:20,color:"#ef4444"}, "BE2":{min:0,max:10,color:"#dc2626"} };
+            for(let [code,data] of Object.entries(levels)) if(score>=data.min && score<=data.max) return {code,color:data.color};
+            return {code:"BE2",color:"#dc2626"};
         }
-
         function getStudentAttendanceSummary(studentId) {
-            const records = attendanceRecords.filter(r => r.studentId === studentId);
-            if (records.length === 0) return null;
-            const present = records.filter(r => r.status === 'Present').length;
-            const absent = records.filter(r => r.status === 'Absent').length;
-            const excused = records.filter(r => r.status === 'Excused').length;
-            const total = present + absent + excused;
-            const rate = total > 0 ? ((present / total) * 100).toFixed(1) : 0;
-            return { present, absent, excused, total, rate };
+            const records = attendanceRecords.filter(r=>r.studentId===studentId);
+            if(!records.length) return null;
+            const present=records.filter(r=>r.status==='Present').length, absent=records.filter(r=>r.status==='Absent').length, excused=records.filter(r=>r.status==='Excused').length;
+            const total=present+absent+excused; const rate=total>0?(present/total*100).toFixed(1):0;
+            return {present, absent, excused, total, rate};
         }
+        function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g,m=>m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'); }
 
-        // ==================== LOGIN ====================
         async function doLogin() {
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value.trim();
-            const moeCode = document.getElementById('loginMoeCode').value.trim().toUpperCase();
-
-            if (!email || !password || !moeCode) {
-                showToast('Please fill in all fields.', true);
-                return;
-            }
-
+            const email=document.getElementById('loginEmail').value.trim();
+            const password=document.getElementById('loginPassword').value.trim();
+            const moeCode=document.getElementById('loginMoeCode').value.trim().toUpperCase();
+            if(!email||!password||!moeCode){ showToast('Please fill all fields.',true); return; }
             try {
-                const userCred = await auth.signInWithEmailAndPassword(email, password);
-                currentUser = userCred.user;
-
-                // Look up user document
-                const userDoc = await db.collection('users').doc(currentUser.uid).get();
-                if (!userDoc.exists) {
-                    showToast('User record not found. Please contact admin.', true);
-                    return;
-                }
-                const userData = userDoc.data();
-                if (userData.moeCode !== moeCode) {
-                    showToast('MOE code does not match this user.', true);
-                    await auth.signOut();
-                    return;
-                }
-                if (userData.role !== 'parent') {
-                    showToast('This account is not registered as a parent.', true);
-                    await auth.signOut();
-                    return;
-                }
-
-                // Load school data
-                const schoolId = userData.schoolId;
-                const schoolDoc = await db.collection('schools').doc(schoolId).get();
-                if (!schoolDoc.exists) {
-                    showToast('School data not found.', true);
-                    return;
-                }
-                const schoolData = schoolDoc.data();
-                settings = schoolData.settings || {};
-                students = schoolData.students || [];
-                attendanceRecords = schoolData.attendanceRecords || [];
-                feeStructures = schoolData.feeStructures || [];
-                payments = schoolData.payments || [];
-
-                // Find parent data
-                parentData = (schoolData.parents || []).find(p => p.email === email);
-                if (!parentData) {
-                    showToast('Parent profile not found in this school.', true);
-                    return;
-                }
-
-                // UI updates
-                document.getElementById('schoolName').innerText = settings.name || 'EduNexa Pro';
-                document.getElementById('parentName').innerText = parentData.name || email;
-                document.getElementById('moeDisplay').innerText = `MOE: ${moeCode}`;
-
+                const userCred=await auth.signInWithEmailAndPassword(email,password);
+                currentUser=userCred.user;
+                const userDoc=await db.collection('users').doc(currentUser.uid).get();
+                if(!userDoc.exists){ showToast('User not found.',true); return; }
+                const userData=userDoc.data();
+                if(userData.moeCode!==moeCode){ showToast('MOE code mismatch.',true); await auth.signOut(); return; }
+                if(userData.role!=='parent'){ showToast('Not a parent account.',true); await auth.signOut(); return; }
+                const schoolId=userData.schoolId;
+                const schoolDoc=await db.collection('schools').doc(schoolId).get();
+                if(!schoolDoc.exists){ showToast('School not found.',true); return; }
+                const data=schoolDoc.data();
+                settings=data.settings||{};
+                students=data.students||[];
+                attendanceRecords=data.attendanceRecords||[];
+                feeStructures=data.feeStructures||[];
+                payments=data.payments||[];
+                parentData=(data.parents||[]).find(p=>p.email===email);
+                if(!parentData){ showToast('Parent profile not found.',true); return; }
+                document.getElementById('schoolName').innerText=settings.name||'EduNexa Pro';
+                document.getElementById('parentName').innerText=parentData.name||email;
+                document.getElementById('moeDisplay').innerText=`MOE: ${moeCode}`;
                 document.getElementById('authSection').classList.add('hidden');
                 document.getElementById('mainApp').classList.remove('hidden');
-
                 loadDashboard();
-            } catch (error) {
-                showToast('Login failed: ' + error.message, true);
-            }
+                // Real-time listener
+                if(unsubscribeSchool) unsubscribeSchool();
+                unsubscribeSchool = db.collection('schools').doc(schoolId).onSnapshot(snap=>{
+                    if(snap.exists){
+                        const d=snap.data();
+                        students=d.students||[];
+                        attendanceRecords=d.attendanceRecords||[];
+                        feeStructures=d.feeStructures||[];
+                        payments=d.payments||[];
+                        loadDashboard();
+                    }
+                });
+            } catch(err){ showToast('Login failed: '+err.message,true); }
         }
 
-        // ==================== LOGOUT ====================
         function doLogout() {
-            auth.signOut();
-            currentUser = null;
+            if(unsubscribeSchool) unsubscribeSchool();
+            auth.signOut(); currentUser=null;
             document.getElementById('authSection').classList.remove('hidden');
             document.getElementById('mainApp').classList.add('hidden');
-            showToast('Logged out', false);
+            showToast('Logged out',false);
         }
 
-        // ==================== LOAD DASHBOARD ====================
         function loadDashboard() {
-            // Children list
-            const childIds = parentData.studentIds || [];
-            const myChildren = students.filter(s => childIds.includes(s.id));
-
-            const childrenContainer = document.getElementById('childrenList');
-            if (myChildren.length === 0) {
-                childrenContainer.innerHTML = '<p style="color:#64748b;">No children linked to your account.</p>';
-            } else {
-                let html = '';
-                myChildren.forEach(child => {
-                    const attSummary = getStudentAttendanceSummary(child.id);
-                    const avgScore = avg(child);
-                    const level = getPerformanceLevel(avgScore);
-                    html += `
-                        <div class="child-card" onclick="viewChildDetail(${child.id})" style="cursor:pointer;">
+            const childIds=parentData.studentIds||[];
+            const myChildren=students.filter(s=>childIds.includes(s.id));
+            const childrenContainer=document.getElementById('childrenList');
+            if(!myChildren.length){ childrenContainer.innerHTML='<p style="color:#64748b;">No children linked.</p>'; }
+            else {
+                let html='';
+                myChildren.forEach(child=>{
+                    const att=getStudentAttendanceSummary(child.id);
+                    const avgScore=avg(child);
+                    const level=getPerformanceLevel(avgScore);
+                    html+=`
+                        <div class="child-card" onclick="viewChildDetail(${child.id})">
                             <h5>${escapeHtml(child.name)}</h5>
                             <div class="meta">${child.class} - ${child.stream} | Code: ${child.studentCode}</div>
-                            <div style="margin-top:4px; display:flex; gap:8px; flex-wrap:wrap;">
-                                <span>📊 Avg: <strong>${avgScore.toFixed(1)}%</strong> <span style="background:${level.color}; color:white; padding:0 8px; border-radius:12px; font-size:11px;">${level.code}</span></span>
-                                <span>📅 Attendance: ${attSummary ? `${attSummary.rate}% (${attSummary.present}/${attSummary.total})` : 'N/A'}</span>
+                            <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;">
+                                <span>📊 Avg: <strong>${avgScore.toFixed(1)}%</strong> <span style="background:${level.color};color:white;padding:0 8px;border-radius:12px;font-size:11px;">${level.code}</span></span>
+                                <span>📅 Attendance: ${att?`${att.rate}% (${att.present}/${att.total})`:'N/A'}</span>
                             </div>
                         </div>
                     `;
                 });
-                childrenContainer.innerHTML = html;
+                childrenContainer.innerHTML=html;
             }
-
-            // Fee summary
-            const feeContainer = document.getElementById('feeSummary');
-            const totalFee = feeStructures.reduce((sum, f) => sum + f.amount, 0);
-            const paid = payments.filter(p => childIds.includes(p.studentId)).reduce((s, p) => s + p.amount, 0);
-            const balance = Math.max(0, totalFee - paid);
-            feeContainer.innerHTML = `
+            const totalFee=feeStructures.reduce((s,f)=>s+f.amount,0);
+            const paid=payments.filter(p=>childIds.includes(p.studentId)).reduce((s,p)=>s+p.amount,0);
+            const balance=Math.max(0,totalFee-paid);
+            document.getElementById('feeSummary').innerHTML=`
                 <div class="fee-summary">
                     <div class="fee-row"><span>Total Fees</span><span class="amount">KSh ${totalFee.toLocaleString()}</span></div>
                     <div class="fee-row"><span>Paid</span><span class="amount" style="color:#0d9488;">KSh ${paid.toLocaleString()}</span></div>
-                    <div class="fee-row"><span>Balance</span><span class="amount" style="color:${balance > 0 ? '#dc2626' : '#166534'};">KSh ${balance.toLocaleString()}</span></div>
+                    <div class="fee-row"><span>Balance</span><span class="amount" style="color:${balance>0?'#dc2626':'#166534'};">KSh ${balance.toLocaleString()}</span></div>
                 </div>
             `;
         }
 
-        // ==================== VIEW CHILD DETAIL ====================
         function viewChildDetail(childId) {
-            const child = students.find(s => s.id === childId);
-            if (!child) return;
-            const subs = getSubjects(child.class);
-            let html = `
-                <div style="margin-bottom:10px;">
-                    <strong>${escapeHtml(child.name)}</strong> (${child.class} - ${child.stream})
-                </div>
-                <div style="overflow-x:auto;">
-                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
-                        <thead>
-                            <tr style="background:#f1f5f9;">
-                                <th style="padding:6px 8px; text-align:left;">Subject</th>
-                                <th style="padding:6px 8px; text-align:center;">Marks (%)</th>
-                                <th style="padding:6px 8px; text-align:center;">Level</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-            `;
-            subs.forEach(sub => {
-                const mark = getMark(child, sub);
-                const level = getPerformanceLevel(mark);
-                html += `
-                    <tr style="border-bottom:1px solid #eef2f5;">
-                        <td style="padding:4px 8px;">${sub}</td>
-                        <td style="padding:4px 8px; text-align:center;"><strong>${mark}%</strong></td>
-                        <td style="padding:4px 8px; text-align:center;"><span style="background:${level.color}; color:white; padding:0 10px; border-radius:12px; font-size:11px;">${level.code}</span></td>
-                    </tr>
-                `;
+            const child=students.find(s=>s.id===childId);
+            if(!child) return;
+            const subs=getSubjects(child.class);
+            let html=`<div style="margin-bottom:10px;"><strong>${escapeHtml(child.name)}</strong> (${child.class} - ${child.stream})</div>
+                <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead><tr style="background:#f1f5f9;"><th style="padding:6px 8px;text-align:left;">Subject</th><th style="padding:6px 8px;text-align:center;">Marks (%)</th><th style="padding:6px 8px;text-align:center;">Level</th></tr></thead><tbody>`;
+            subs.forEach(sub=>{
+                const mark=getMark(child,sub); const level=getPerformanceLevel(mark);
+                html+=`<tr style="border-bottom:1px solid #eef2f5;"><td style="padding:4px 8px;">${sub}</td><td style="padding:4px 8px;text-align:center;"><strong>${mark}%</strong></td><td style="padding:4px 8px;text-align:center;"><span style="background:${level.color};color:white;padding:0 10px;border-radius:12px;font-size:11px;">${level.code}</span></td></tr>`;
             });
-            html += `
-                        </tbody>
-                    </table>
-                </div>
-                <div style="margin-top:10px; background:#f1f8f4; padding:8px 12px; border-radius:8px;">
-                    <strong>Average:</strong> ${avg(child).toFixed(1)}% | 
-                    <strong>Overall Level:</strong> <span style="background:${getPerformanceLevel(avg(child)).color}; color:white; padding:0 10px; border-radius:12px; font-size:12px;">${getPerformanceLevel(avg(child)).code}</span>
-                </div>
-                <button class="logout-btn" style="margin-top:10px; background:#0284c7;" onclick="document.getElementById('childDetail').classList.add('hidden')">Close</button>
-            `;
-            document.getElementById('detailChildName').innerText = child.name;
-            document.getElementById('detailContent').innerHTML = html;
+            html+=`</tbody></table></div>
+                <div style="margin-top:10px;background:#f1f8f4;padding:8px 12px;border-radius:8px;">
+                <strong>Average:</strong> ${avg(child).toFixed(1)}% | <strong>Overall Level:</strong> <span style="background:${getPerformanceLevel(avg(child)).color};color:white;padding:0 10px;border-radius:12px;font-size:12px;">${getPerformanceLevel(avg(child)).code}</span>
+                </div>`;
+            document.getElementById('detailChildName').innerText=child.name;
+            document.getElementById('detailContent').innerHTML=html;
             document.getElementById('childDetail').classList.remove('hidden');
         }
 
-        // ==================== UTILITY ====================
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
-        }
-
-        // ==================== AUTO LOGIN CHECK ====================
-        auth.onAuthStateChanged(async (user) => {
-            if (user) {
-                // If already logged in, we could redirect to main, but we'll let login handle it.
-                // For simplicity, we keep login form visible; user must login again with MOE.
-                // But we can auto-fill email.
-                if (user.email) document.getElementById('loginEmail').value = user.email;
-            }
-        });
+        auth.onAuthStateChanged(user=>{ if(user && user.email) document.getElementById('loginEmail').value=user.email; });
     </script>
 </body>
 </html>
